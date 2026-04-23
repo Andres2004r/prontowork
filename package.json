@@ -1,0 +1,20 @@
+{
+  "name": "prontowork",
+  "version": "1.0.0",
+  "description": "Plataforma web para trabajos temporales",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Andres2004r/prontowork.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Andres2004r/prontowork/issues"
+  },
+  "homepage": "https://github.com/Andres2004r/prontowork#readme"
+}
