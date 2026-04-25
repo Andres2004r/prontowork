@@ -6,7 +6,7 @@ require('dotenv').config()
 // Sin esto, el navegador bloquea las peticiones por seguridad
 fastify.register(require('@fastify/cors'), {
   origin: process.env.FRONTEND_URL,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   credentials: true
 })
 

@@ -2,25 +2,25 @@ const ofertasController = require('./ofertas.controller')
 const { verificarToken } = require('../../middlewares/auth.middleware')
 
 async function ofertasRoutes(fastify) {
-  // GET /api/ofertas/buscar — búsqueda pública por ubicación
-  // No requiere login para que cualquiera pueda ver ofertas
+  // Rutas específicas PRIMERO — antes de las rutas con parámetros
+  // GET /api/ofertas/buscar
   fastify.get('/buscar', ofertasController.buscarOfertas)
 
-  // GET /api/ofertas/:id — detalle de una oferta
-  fastify.get('/:id', ofertasController.detalleOferta)
-
-  // Las siguientes rutas SÍ requieren login
-  // POST /api/ofertas — crear oferta (solo empleadores)
-  fastify.post('/', {
-    preHandler: [verificarToken]
-  }, ofertasController.crearOferta)
-
-  // GET /api/ofertas/mis-ofertas — ver mis ofertas (empleador)
+  // GET /api/ofertas/mis-ofertas
   fastify.get('/mis-ofertas', {
     preHandler: [verificarToken]
   }, ofertasController.misOfertas)
 
-  // PATCH /api/ofertas/:id/estado — cambiar estado
+  // POST /api/ofertas
+  fastify.post('/', {
+    preHandler: [verificarToken]
+  }, ofertasController.crearOferta)
+
+  // Rutas con parámetros DESPUÉS
+  // GET /api/ofertas/:id
+  fastify.get('/:id', ofertasController.detalleOferta)
+
+  // PATCH /api/ofertas/:id/estado
   fastify.patch('/:id/estado', {
     preHandler: [verificarToken]
   }, ofertasController.cambiarEstado)
