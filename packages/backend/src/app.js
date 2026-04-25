@@ -30,6 +30,11 @@ fastify.register(require('./modules/users/users.routes'), {
   prefix: '/api/usuarios'
 })
 
+// Registramos las rutas de ofertas
+fastify.register(require('./modules/ofertas/ofertas.routes'), {
+  prefix: '/api/ofertas'
+})
+
 // Ruta de prueba para verificar que el servidor responde
 fastify.get('/', async () => {
   return { mensaje: 'API de ProntoWork funcionando' }

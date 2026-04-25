@@ -91,13 +91,13 @@ export default function Perfil() {
               <h2 className="text-xl font-semibold text-gray-800">
                 {perfil?.nombre}
               </h2>
-              <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-                usuario?.tipo === 'trabajador'
-                  ? 'bg-primary-100 text-primary-700'
-                  : 'bg-blue-100 text-blue-700'
-              }`}>
-                {usuario?.tipo === 'trabajador' ? 'Trabajador' : 'Empleador'}
-              </span>
+             <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+              perfil?.tipo === 'trabajador'
+                ? 'bg-primary-100 text-primary-700'
+                : 'bg-blue-100 text-blue-700'
+            }`}>
+              {perfil?.tipo === 'trabajador' ? 'Trabajador' : 'Empleador'}
+            </span>
             </div>
           </div>
 
@@ -132,22 +132,23 @@ export default function Perfil() {
               <p className="text-gray-800">{perfil?.telefono}</p>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-500 mb-1">
-                Ciudad
-              </label>
-              {editando ? (
-                <input
-                  name="ciudad"
-                  value={form.ciudad || ''}
-                  onChange={handleChange}
-                  className="input-base"
-                  placeholder="Ej: Medellín"
-                />
-              ) : (
-                <p className="text-gray-800">{perfil?.ciudad || 'No especificada'}</p>
-              )}
-            </div>
+          <div>
+  <label className="block text-sm font-medium text-gray-500 mb-1">
+    Ciudad
+  </label>
+  {editando ? (
+    <input
+      name="ciudad"
+      value={form.ciudad || ''}
+      onChange={handleChange}
+      className="input-base"
+      placeholder="Ej: Manizales"
+      autoComplete="off"
+    />
+  ) : (
+    <p className="text-gray-800">{perfil?.ciudad || 'No especificada'}</p>
+  )}
+</div>
 
             <div>
               <label className="block text-sm font-medium text-gray-500 mb-1">
@@ -161,6 +162,7 @@ export default function Perfil() {
                   className="input-base resize-none"
                   rows={3}
                   placeholder="Cuéntanos sobre ti..."
+                  autoComplete="off"
                 />
               ) : (
                 <p className="text-gray-800">{perfil?.descripcion || 'Sin descripción'}</p>
@@ -183,6 +185,7 @@ export default function Perfil() {
                       className="input-base"
                       min={0}
                       max={50}
+                      autoComplete="off"
                     />
                   ) : (
                     <p className="text-gray-800">

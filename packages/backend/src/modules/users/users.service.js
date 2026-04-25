@@ -19,7 +19,7 @@ async function obtenerPerfil(usuarioId, tipo) {
       SELECT
         u.id, u.nombre, u.email, u.telefono, u.tipo, u.verificado,
         p.foto_url, p.empresa_nombre, p.nit, p.sector,
-        p.descripcion, p.sitio_web,
+        p.descripcion, p.sitio_web, p.ciudad,
         p.calificacion_prom, p.total_contrataciones
       FROM usuarios u
       JOIN perfiles_empleador p ON p.usuario_id = u.id
@@ -61,20 +61,21 @@ await pool.query(
   [foto_url, habilidades, descripcion, experiencia_anios, disponible, ciudad, usuarioId]
 )
   } else {
-    const { foto_url, empresa_nombre, nit, sector, descripcion, sitio_web } = datos
+   const { foto_url, empresa_nombre, nit, sector, descripcion, sitio_web, ciudad } = datos
 
-    await pool.query(
-      `UPDATE perfiles_empleador
-       SET
-         foto_url       = COALESCE($1, foto_url),
-         empresa_nombre = COALESCE($2, empresa_nombre),
-         nit            = COALESCE($3, nit),
-         sector         = COALESCE($4, sector),
-         descripcion    = COALESCE($5, descripcion),
-         sitio_web      = COALESCE($6, sitio_web)
-       WHERE usuario_id = $7`,
-      [foto_url, empresa_nombre, nit, sector, descripcion, sitio_web, usuarioId]
-    )
+      await pool.query(
+        `UPDATE perfiles_empleador
+        SET
+          foto_url       = COALESCE($1, foto_url),
+          empresa_nombre = COALESCE($2, empresa_nombre),
+          nit            = COALESCE($3, nit),
+          sector         = COALESCE($4, sector),
+          descripcion    = COALESCE($5, descripcion),
+          sitio_web      = COALESCE($6, sitio_web),
+          ciudad         = COALESCE($7, ciudad)
+        WHERE usuario_id = $8`,
+        [foto_url, empresa_nombre, nit, sector, descripcion, sitio_web, ciudad, usuarioId]
+      )
   }
 
   // Retornar el perfil actualizado

@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/useAuth'
-
+import PublicarOferta from './pages/empleador/PublicarOferta'
 // Páginas
 import Login from './pages/Login'
 import Registro from './pages/Registro'
@@ -51,6 +51,11 @@ function App() {
 
           {/* Ruta por defecto */}
           <Route path="/" element={<Navigate to="/login" replace />} />
+
+          <Route path="/empleador/publicar-oferta" element={
+            <RutaProtegida><PublicarOferta /></RutaProtegida>
+          } />
+
         </Routes>
       </BrowserRouter>
     </AuthProvider>

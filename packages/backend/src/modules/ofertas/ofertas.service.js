@@ -1,0 +1,185 @@
+const pool = require('../../config/database')
+
+// ─────────────────────────────────────────
+// CREAR OFERTA
+// ─────────────────────────────────────────
+
+async function crearOferta(empleadorId, datos) {
+  const {
+    titulo, descripcion, categoria,
+    pago_monto, pago_tipo,
+    latitud, longitud, direccion, ciudad,
+    fecha_inicio, duracion_horas, personas_requeridas
+  } = datos
+
+  // ST_MakePoint crea un punto geográfico a partir de
+  // longitud y latitud. El orden es SIEMPRE longitud primero.
+  // ::GEOGRAPHY convierte el punto al tipo que usa PostGIS
+  const resultado = await pool.query(
+    `INSERT INTO ofertas_trabajo (
+      empleador_id, titulo, descripcion, categoria,
+      pago_monto, pago_tipo,
+      ubicacion, direccion, ciudad,
+      fecha_inicio, duracion_horas, personas_requeridas,
+      estado, publicada_at
+    ) VALUES (
+      $1, $2, $3, $4,
+      $5, $6,
+      ST_MakePoint($7, $8)::GEOGRAPHY, $9, $10,
+      $11, $12, $13,
+      'publicada', NOW()
+    )
+    RETURNING id, titulo, categoria, estado, pago_monto,
+              pago_tipo, ciudad, created_at`,
+    [
+      empleadorId, titulo, descripcion, categoria,
+      pago_monto, pago_tipo,
+      longitud, latitud, direccion, ciudad,
+      fecha_inicio, duracion_horas, personas_requeridas || 1
+    ]
+  )
+
+  return resultado.rows[0]
+}
+
+// ─────────────────────────────────────────
+// BUSCAR OFERTAS POR UBICACIÓN
+// ─────────────────────────────────────────
+
+async function buscarOfertas({ latitud, longitud, radio = 5000, categoria }) {
+  const params = [latitud, longitud, radio]
+  let filtroCategoria = ''
+
+  if (categoria && categoria !== 'todas') {
+    filtroCategoria = `AND o.categoria = $4`
+    params.push(categoria)
+  }
+
+  const consulta = `
+    SELECT
+      o.id,
+      o.titulo,
+      o.descripcion,
+      o.categoria,
+      o.pago_monto,
+      o.pago_tipo,
+      o.direccion,
+      o.ciudad,
+      o.fecha_inicio,
+      o.duracion_horas,
+      o.personas_requeridas,
+      o.estado,
+      u.nombre AS empleador_nombre,
+      pe.calificacion_prom AS empleador_calificacion,
+      ROUND(
+        CAST(
+          ST_Distance(
+            o.ubicacion,
+            ST_MakePoint($2, $1)::GEOGRAPHY
+          ) / 1000 AS NUMERIC
+        ), 1
+      ) AS distancia_km,
+      ST_Y(o.ubicacion::GEOMETRY) AS latitud,
+      ST_X(o.ubicacion::GEOMETRY) AS longitud
+    FROM ofertas_trabajo o
+    JOIN usuarios u ON u.id = o.empleador_id
+    LEFT JOIN perfiles_empleador pe ON pe.usuario_id = o.empleador_id
+    WHERE
+      o.estado = 'publicada'
+      AND ST_DWithin(
+        o.ubicacion,
+        ST_MakePoint($2, $1)::GEOGRAPHY,
+        $3
+      )
+      ${filtroCategoria}
+    ORDER BY distancia_km ASC
+    LIMIT 50
+  `
+
+  const resultado = await pool.query(consulta, params)
+  return resultado.rows
+}
+
+// ─────────────────────────────────────────
+// OBTENER MIS OFERTAS (empleador)
+// ─────────────────────────────────────────
+
+async function misOfertas(empleadorId) {
+  const resultado = await pool.query(
+    `SELECT
+      o.id, o.titulo, o.categoria, o.estado,
+      o.pago_monto, o.pago_tipo, o.ciudad,
+      o.personas_requeridas, o.created_at,
+      -- Contar cuántos se han postulado
+      COUNT(p.id) AS total_postulaciones
+    FROM ofertas_trabajo o
+    LEFT JOIN postulaciones p ON p.oferta_id = o.id
+    WHERE o.empleador_id = $1
+    GROUP BY o.id
+    ORDER BY o.created_at DESC`,
+    [empleadorId]
+  )
+
+  return resultado.rows
+}
+
+// ─────────────────────────────────────────
+// OBTENER DETALLE DE UNA OFERTA
+// ─────────────────────────────────────────
+
+async function detalleOferta(ofertaId) {
+  const resultado = await pool.query(
+    `SELECT
+      o.*,
+      u.nombre AS empleador_nombre,
+      pe.calificacion_prom AS empleador_calificacion,
+      pe.foto_url AS empleador_foto,
+      ST_Y(o.ubicacion::GEOMETRY) AS latitud,
+      ST_X(o.ubicacion::GEOMETRY) AS longitud
+    FROM ofertas_trabajo o
+    JOIN usuarios u ON u.id = o.empleador_id
+    LEFT JOIN perfiles_empleador pe ON pe.usuario_id = o.empleador_id
+    WHERE o.id = $1`,
+    [ofertaId]
+  )
+
+  if (resultado.rows.length === 0) {
+    throw new Error('Oferta no encontrada')
+  }
+
+  return resultado.rows[0]
+}
+
+// ─────────────────────────────────────────
+// CAMBIAR ESTADO DE UNA OFERTA
+// ─────────────────────────────────────────
+
+async function cambiarEstado(ofertaId, empleadorId, nuevoEstado) {
+  const estadosValidos = ['borrador', 'publicada', 'cancelada']
+
+  if (!estadosValidos.includes(nuevoEstado)) {
+    throw new Error('Estado no válido')
+  }
+
+  const resultado = await pool.query(
+    `UPDATE ofertas_trabajo
+     SET estado = $1
+     WHERE id = $2 AND empleador_id = $3
+     RETURNING id, titulo, estado`,
+    [nuevoEstado, ofertaId, empleadorId]
+  )
+
+  if (resultado.rows.length === 0) {
+    throw new Error('Oferta no encontrada o no tienes permiso')
+  }
+
+  return resultado.rows[0]
+}
+
+module.exports = {
+  crearOferta,
+  buscarOfertas,
+  misOfertas,
+  detalleOferta,
+  cambiarEstado
+}
