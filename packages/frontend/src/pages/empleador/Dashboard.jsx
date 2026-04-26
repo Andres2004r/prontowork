@@ -133,22 +133,30 @@ useEffect(() => {
 
                 {/* Acciones */}
                 <div className="flex gap-2">
-                  {oferta.estado === 'publicada' && (
-                    <button
-                      onClick={() => handleCambiarEstado(oferta.id, 'cancelada')}
-                      className="text-xs text-red-500 hover:underline"
+                 <button
+                      onClick={() => navigate(`/empleador/candidatos/${oferta.id}`)}
+                      className="text-xs text-primary-600 hover:underline mr-3"
                     >
-                      Cancelar oferta
+                      Ver candidatos ({oferta.total_postulaciones})
                     </button>
-                  )}
-                  {oferta.estado === 'cancelada' && (
-                    <button
-                      onClick={() => handleCambiarEstado(oferta.id, 'publicada')}
-                      className="text-xs text-primary-600 hover:underline"
-                    >
-                      Volver a publicar
-                    </button>
-                  )}
+
+                    {oferta.estado === 'publicada' && (
+                      <button
+                        onClick={() => handleCambiarEstado(oferta.id, 'cancelada')}
+                        className="text-xs text-red-500 hover:underline"
+                      >
+                        Cancelar oferta
+                      </button>
+                    )}
+                    {oferta.estado === 'cancelada' && (
+                      <button
+                        onClick={() => handleCambiarEstado(oferta.id, 'publicada')}
+                        className="text-xs text-primary-600 hover:underline"
+                      >
+                        Volver a publicar
+                      </button>
+                    )}
+                  
                 </div>
 
               </div>

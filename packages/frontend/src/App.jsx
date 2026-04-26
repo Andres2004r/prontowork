@@ -8,6 +8,9 @@ import Registro from './pages/Registro'
 import DashboardTrabajador from './pages/trabajador/Dashboard'
 import DashboardEmpleador from './pages/empleador/Dashboard'
 import Perfil from './pages/Perfil'
+import MisPostulaciones from './pages/trabajador/MisPostulaciones'
+import Candidatos from './pages/empleador/Candidatos'
+
 
 // Componente que protege rutas privadas.
 // Si el usuario no está logueado, lo redirige al login.
@@ -54,6 +57,15 @@ function App() {
 
           <Route path="/empleador/publicar-oferta" element={
             <RutaProtegida><PublicarOferta /></RutaProtegida>
+          } />
+          <Route path="/empleador/publicar-oferta" element={
+            <RutaProtegida><PublicarOferta /></RutaProtegida>
+          } />
+          <Route path="/trabajador/mis-postulaciones" element={
+            <RutaProtegida><MisPostulaciones /></RutaProtegida>
+          } />
+          <Route path="/empleador/candidatos/:ofertaId" element={
+            <RutaProtegida><Candidatos /></RutaProtegida>
           } />
 
         </Routes>

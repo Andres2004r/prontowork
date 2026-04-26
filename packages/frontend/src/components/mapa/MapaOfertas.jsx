@@ -63,38 +63,39 @@ export default function MapaOfertas({ ubicacion, ofertas, onOfertaClick }) {
       />
 
       {/* Marcador por cada oferta encontrada */}
-      {ofertas.map((oferta) => (
-        <Marker
-          key={oferta.id}
-          position={[oferta.latitud, oferta.longitud]}
-          icon={iconoOferta}
-          eventHandlers={{
-            click: () => onOfertaClick && onOfertaClick(oferta)
-          }}
-        >
-          <Popup>
-            <div style={{ minWidth: '180px' }}>
-              <p style={{ fontWeight: 600, marginBottom: 4 }}>{oferta.titulo}</p>
-              <p style={{ color: '#16a34a', fontWeight: 500 }}>
-                ${Number(oferta.pago_monto).toLocaleString()} / {oferta.pago_tipo}
-              </p>
-              <p style={{ color: '#6b7280', fontSize: 13 }}>
-                📍 {oferta.distancia_km} km de distancia
-              </p>
-              <button
-                onClick={() => onOfertaClick && onOfertaClick(oferta)}
-                style={{
-                  marginTop: 8, width: '100%', padding: '4px 0',
-                  background: '#16a34a', color: 'white',
-                  border: 'none', borderRadius: 6, cursor: 'pointer'
-                }}
-              >
-                Ver detalle
-              </button>
-            </div>
-          </Popup>
-        </Marker>
-      ))}
+     {ofertas.map((oferta) => (
+      <Marker
+        key={oferta.id}
+        position={[oferta.latitud, oferta.longitud]}
+        icon={iconoOferta}
+      >
+        <Popup>
+          <div style={{ minWidth: '180px' }}>
+            <p style={{ fontWeight: 600, marginBottom: 4 }}>{oferta.titulo}</p>
+            <p style={{ color: '#16a34a', fontWeight: 500 }}>
+              ${Number(oferta.pago_monto).toLocaleString()} / {oferta.pago_tipo}
+            </p>
+            <p style={{ color: '#6b7280', fontSize: 13 }}>
+              📍 {oferta.distancia_km} km de distancia
+            </p>
+            <button
+              onClick={() => {
+                // Cerrar el popup antes de abrir el panel
+                if (onOfertaClick) onOfertaClick(oferta)
+              }}
+              style={{
+                marginTop: 8, width: '100%', padding: '6px 0',
+                background: '#16a34a', color: 'white',
+                border: 'none', borderRadius: 6, cursor: 'pointer',
+                fontSize: 14
+              }}
+            >
+              Ver detalle
+            </button>
+          </div>
+        </Popup>
+      </Marker>
+    ))}
     </MapContainer>
   )
 }

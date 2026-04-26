@@ -5,6 +5,64 @@ import { useGeolocalizacion } from '../../hooks/useGeolocalizacion'
 import { buscarOfertas } from '../../services/ofertas.service'
 import MapaOfertas from '../../components/mapa/MapaOfertas'
 import OfertaCard from '../../components/ofertas/OfertaCard'
+import { postularse } from '../../services/postulaciones.service'
+
+  function PostularseBoton({ oferta, onExito }) {
+  const [mensaje, setMensaje] = useState('')
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState('')
+  const [exito, setExito] = useState(false)
+
+  const handlePostular = async () => {
+    setCargando(true)
+    setError('')
+    try {
+      await postularse(oferta.id, mensaje)
+      setExito(true)
+      setTimeout(() => {
+        onExito()
+      }, 1500)
+    } catch (err) {
+      setError(err.response?.data?.error || 'Error al postularse')
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  if (exito) {
+    return (
+      <div className="bg-green-50 border border-green-200 text-green-700
+                      px-4 py-3 rounded-lg text-center">
+         ¡Te postulaste exitosamente!
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <textarea
+        value={mensaje}
+        onChange={(e) => setMensaje(e.target.value)}
+        placeholder="Mensaje opcional para el empleador..."
+        className="input-base resize-none"
+        rows={2}
+        autoComplete="off"
+      />
+      {error && (
+        <p className="text-red-500 text-sm">{error}</p>
+      )}
+      <button
+        onClick={handlePostular}
+        disabled={cargando}
+        className="btn-primary"
+      >
+        {cargando ? 'Enviando...' : 'Postularme a esta oferta'}
+      </button>
+    </div>
+  )
+}
+
+
 
 export default function DashboardTrabajador() {
   const { usuario, cerrarSesion } = useAuth()
@@ -65,7 +123,7 @@ useEffect(() => {
     { valor: 'educacion', label: '📚 Educación' },
   ]
 
-  console.log('Ofertas en estado:', ofertas)
+  
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -76,6 +134,12 @@ useEffect(() => {
           <h1 className="text-lg font-bold text-primary-600">ProntoWork</h1>
           <div className="flex items-center gap-3">
             <span className="text-sm text-gray-500">Hola, {usuario?.nombre}</span>
+            <button
+              onClick={() => navigate('/trabajador/mis-postulaciones')}
+              className="text-sm text-primary-600 hover:underline"
+            >
+              Mis postulaciones
+            </button>
             <button
               onClick={() => navigate('/perfil')}
               className="text-sm text-primary-600 hover:underline"
@@ -143,7 +207,7 @@ useEffect(() => {
           >
             🗺️ Mapa
           </button>
-          {console.log('Length en render:', ofertas.length)}
+          
           <button
             onClick={() => setVista('lista')}
             className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
@@ -194,7 +258,8 @@ useEffect(() => {
                   key={oferta.id}
                   oferta={oferta}
                   onVerDetalle={setOfertaSeleccionada}
-                  onPostular={(o) => console.log('Postular a:', o.titulo)}
+                  onPostular={(oferta) => setOfertaSeleccionada(oferta)}
+
                 />
               ))
             )}
@@ -203,19 +268,24 @@ useEffect(() => {
 
         {/* Panel de detalle de oferta seleccionada */}
         {ofertaSeleccionada && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 z-50
-                          flex items-end justify-center p-4">
-            <div className="bg-white rounded-2xl w-full max-w-lg p-6 space-y-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-end justify-center p-4"
+            style={{ zIndex: 9999 }}>
+              
+            <div className="bg-white rounded-2xl w-full max-w-lg p-6 space-y-4"
+              style={{ zIndex: 10000 }}>
               <div className="flex justify-between items-start">
                 <h2 className="text-lg font-semibold text-gray-800 flex-1">
                   {ofertaSeleccionada.titulo}
                 </h2>
-                <button
-                  onClick={() => setOfertaSeleccionada(null)}
-                  className="text-gray-400 hover:text-gray-600 ml-4 text-xl"
-                >
-                  ✕
-                </button>
+               <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setOfertaSeleccionada(null)
+                }}
+                className="text-gray-400 hover:text-gray-600 ml-4 text-xl"
+              >
+                ✕
+              </button>
               </div>
 
               <p className="text-gray-600">{ofertaSeleccionada.descripcion}</p>
@@ -248,15 +318,10 @@ useEffect(() => {
                 </div>
               </div>
 
-              <button
-                onClick={() => {
-                  console.log('Postular a oferta:', ofertaSeleccionada.id)
-                  setOfertaSeleccionada(null)
-                }}
-                className="btn-primary"
-              >
-                Postularme a esta oferta
-              </button>
+             <PostularseBoton
+                oferta={ofertaSeleccionada}
+                onExito={() => setOfertaSeleccionada(null)}
+              />
             </div>
           </div>
         )}
