@@ -1,5 +1,5 @@
 const authService = require('./auth.service')
-
+const { registrarLog } = require('../../utils/auditoria')
 // ─────────────────────────────────────────
 // REGISTRO
 // ─────────────────────────────────────────
@@ -43,6 +43,14 @@ async function registro(request, reply) {
       token,
       usuario: nuevoUsuario
     })
+      await registrarLog({
+        usuarioId: nuevoUsuario.id,
+        accion: 'registro',
+        entidad: 'usuarios',
+        entidadId: nuevoUsuario.id,
+        ip: request.ip,
+        userAgent: request.headers['user-agent']
+      })
 
   } catch (error) {
     // Si el error es por duplicado, lo enviamos tal cual
@@ -53,6 +61,8 @@ async function registro(request, reply) {
     return reply.code(500).send({ error: 'Error interno del servidor' })
   }
 }
+
+
 
 // ─────────────────────────────────────────
 // LOGIN
@@ -81,7 +91,16 @@ async function login(request, reply) {
       usuario
     })
 
-  } catch (error) {
+    await registrarLog({
+      usuarioId: usuario.id,
+      accion: 'login',
+      entidad: 'usuarios',
+      entidadId: usuario.id,
+      ip: request.ip,
+      userAgent: request.headers['user-agent']
+    })
+
+   } catch (error) {
     if (error.message === 'Credenciales incorrectas') {
       return reply.code(401).send({ error: error.message })
     }

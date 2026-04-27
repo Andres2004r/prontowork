@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import { obtenerPerfil, actualizarPerfil } from '../services/auth.service'
 
+
 export default function Perfil() {
   const { usuario, cerrarSesion } = useAuth()
   const navigate = useNavigate()
@@ -14,6 +15,7 @@ export default function Perfil() {
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
+  
 
   // Cargar el perfil al abrir la pantalla
   useEffect(() => {
@@ -230,45 +232,73 @@ export default function Perfil() {
                     </span>
                   </p>
                 </div>
+                {/* Verificación de identidad */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-500 mb-1">
+                      Verificación de identidad
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <span className={`text-sm px-3 py-1 rounded-full font-medium ${
+                        perfil?.verificado === 'verificado'
+                          ? 'bg-green-100 text-green-700'
+                          : perfil?.verificado === 'pendiente'
+                          ? 'bg-yellow-100 text-yellow-700'
+                          : 'bg-gray-100 text-gray-600'
+                      }`}>
+                        {perfil?.verificado === 'verificado' && '✅ Verificado'}
+                        {perfil?.verificado === 'pendiente' && '⏳ En revisión'}
+                        {perfil?.verificado === 'rechazado' && '❌ Rechazado'}
+                        {(!perfil?.verificado || perfil?.verificado === 'pendiente' && !perfil?.cedula_numero) && '⚠️ Sin verificar'}
+                      </span>
+                      {perfil?.verificado !== 'verificado' && (
+                        <button
+                          onClick={() => navigate('/verificacion')}
+                          className="text-sm text-primary-600 hover:underline"
+                        >
+                          Verificar identidad →
+                        </button>
+                      )}
+                    </div>
+                  </div>
               </>
             )}
 
             {/* Campos exclusivos del empleador */}
-{usuario?.tipo === 'empleador' && (
-  <>
-    <div>
-      <label className="block text-sm font-medium text-gray-500 mb-1">
-        Empresa
-      </label>
-      {editando ? (
-        <input
-          name="empresa_nombre"
-          value={form.empresa_nombre || ''}
-          onChange={handleChange}
-          className="input-base"
-          placeholder="Nombre de la empresa (opcional)"
-          autoComplete="off"
-        />
-      ) : (
-        <p className="text-gray-800">
-          {perfil?.empresa_nombre || 'No especificada'}
-        </p>
-      )}
-    </div>
+            {usuario?.tipo === 'empleador' && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-gray-500 mb-1">
+                    Empresa
+                  </label>
+                  {editando ? (
+                    <input
+                      name="empresa_nombre"
+                      value={form.empresa_nombre || ''}
+                      onChange={handleChange}
+                      className="input-base"
+                      placeholder="Nombre de la empresa (opcional)"
+                      autoComplete="off"
+                    />
+                  ) : (
+                    <p className="text-gray-800">
+                      {perfil?.empresa_nombre || 'No especificada'}
+                    </p>
+                  )}
+                </div>
 
-    <div>
-      <label className="block text-sm font-medium text-gray-500 mb-1">
-        Calificación promedio
-      </label>
-      <p className="text-gray-800">
-        ⭐ {perfil?.calificacion_prom || '0.00'} / 5.00
-        <span className="text-gray-400 text-sm ml-2">
-          ({perfil?.total_contrataciones || 0} contrataciones)
-        </span>
-      </p>
-    </div>
-  </>
-)}
+                <div>
+                  <label className="block text-sm font-medium text-gray-500 mb-1">
+                    Calificación promedio
+                  </label>
+                  <p className="text-gray-800">
+                    ⭐ {perfil?.calificacion_prom || '0.00'} / 5.00
+                    <span className="text-gray-400 text-sm ml-2">
+                      ({perfil?.total_contrataciones || 0} contrataciones)
+                    </span>
+                  </p>
+                </div>
+              </>
+            )}
 
           </div>
 

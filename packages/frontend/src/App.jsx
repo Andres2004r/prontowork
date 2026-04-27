@@ -11,7 +11,9 @@ import Perfil from './pages/Perfil'
 import MisPostulaciones from './pages/trabajador/MisPostulaciones'
 import Candidatos from './pages/empleador/Candidatos'
 import MisContrataciones from './pages/MisContrataciones'
-
+import Verificacion from './pages/Verificacion'
+import Consentimiento from './pages/Consentimiento'
+import BannerConsentimiento from './components/common/BannerConsentimiento'
 
 // Componente que protege rutas privadas.
 // Si el usuario no está logueado, lo redirige al login.
@@ -71,7 +73,12 @@ function App() {
           <Route path="/mis-contrataciones" element={
             <RutaProtegida><MisContrataciones /></RutaProtegida>
           } />
+          <Route path="/verificacion" element={
+            <RutaProtegida><Verificacion /></RutaProtegida>
+          } />
+          <Route path="/privacidad" element={<Consentimiento />} />
         </Routes>
+        <BannerConsentimiento />
       </BrowserRouter>
     </AuthProvider>
   )

@@ -3,6 +3,30 @@ const { Server } = require('socket.io')
 const { iniciarChat } = require('./socket/chat.socket')
 require('dotenv').config()
 
+// ─────────────────────────────────────────
+// SEGURIDAD — Helmet
+// Agrega headers HTTP de seguridad automáticamente
+// Protege contra XSS, clickjacking, etc.
+// ─────────────────────────────────────────
+fastify.register(require('@fastify/helmet'), {
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+})
+
+// ─────────────────────────────────────────
+// RATE LIMITING
+// Limita las peticiones por IP para evitar
+// ataques de fuerza bruta y abuso de la API
+// ─────────────────────────────────────────
+fastify.register(require('@fastify/rate-limit'), {
+  global: true,
+  max: 100,          // máximo 100 peticiones
+  timeWindow: '1 minute', // por minuto por IP
+  errorResponseBuilder: () => ({
+    error: 'Demasiadas peticiones. Espera un momento antes de continuar.',
+    statusCode: 429
+  })
+})
+
 // CORS
 fastify.register(require('@fastify/cors'), {
   origin: process.env.FRONTEND_URL,
@@ -34,10 +58,13 @@ fastify.register(require('./modules/contrataciones/contrataciones.routes'), {
 fastify.register(require('./modules/calificaciones/calificaciones.routes'), {
   prefix: '/api/calificaciones'
 })
+fastify.register(require('./modules/kyc/kyc.routes'), {
+  prefix: '/api/kyc'
+})
 
 // Ruta de prueba
 fastify.get('/', async () => {
-  return { mensaje: 'API de ProntoWork funcionando ' }
+  return { mensaje: 'API de ProntoWork funcionando ✅' }
 })
 
 const start = async () => {
@@ -45,7 +72,6 @@ const start = async () => {
     await fastify.listen({ port: process.env.PORT, host: '0.0.0.0' })
     console.log(` Servidor corriendo en http://localhost:${process.env.PORT}`)
 
-    // Iniciar Socket.io sobre el servidor HTTP de Fastify
     const io = new Server(fastify.server, {
       cors: {
         origin: process.env.FRONTEND_URL,
