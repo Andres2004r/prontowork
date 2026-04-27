@@ -137,13 +137,19 @@ useEffect(() => {
             <button
               onClick={() => navigate('/trabajador/mis-postulaciones')}
               className="text-sm text-primary-600 hover:underline"
-            >
+             >
               Mis postulaciones
+            </button>
+            <button
+              onClick={() => navigate('/mis-contrataciones')}
+              className="text-sm text-primary-600 hover:underline"
+             >
+              Mis trabajos
             </button>
             <button
               onClick={() => navigate('/perfil')}
               className="text-sm text-primary-600 hover:underline"
-            >
+             >
               Mi perfil
             </button>
             <button

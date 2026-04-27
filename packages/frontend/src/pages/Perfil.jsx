@@ -233,6 +233,43 @@ export default function Perfil() {
               </>
             )}
 
+            {/* Campos exclusivos del empleador */}
+{usuario?.tipo === 'empleador' && (
+  <>
+    <div>
+      <label className="block text-sm font-medium text-gray-500 mb-1">
+        Empresa
+      </label>
+      {editando ? (
+        <input
+          name="empresa_nombre"
+          value={form.empresa_nombre || ''}
+          onChange={handleChange}
+          className="input-base"
+          placeholder="Nombre de la empresa (opcional)"
+          autoComplete="off"
+        />
+      ) : (
+        <p className="text-gray-800">
+          {perfil?.empresa_nombre || 'No especificada'}
+        </p>
+      )}
+    </div>
+
+    <div>
+      <label className="block text-sm font-medium text-gray-500 mb-1">
+        Calificación promedio
+      </label>
+      <p className="text-gray-800">
+        ⭐ {perfil?.calificacion_prom || '0.00'} / 5.00
+        <span className="text-gray-400 text-sm ml-2">
+          ({perfil?.total_contrataciones || 0} contrataciones)
+        </span>
+      </p>
+    </div>
+  </>
+)}
+
           </div>
 
           {/* Botones de acción */}

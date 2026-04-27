@@ -62,6 +62,12 @@ useEffect(() => {
               Mi perfil
             </button>
             <button
+              onClick={() => navigate('/mis-contrataciones')}
+              className="text-sm text-primary-600 hover:underline"
+             >
+              Mis contrataciones
+            </button>
+            <button
               onClick={() => { cerrarSesion(); navigate('/login') }}
               className="text-sm text-red-500 hover:underline"
             >

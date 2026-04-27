@@ -10,6 +10,7 @@ import DashboardEmpleador from './pages/empleador/Dashboard'
 import Perfil from './pages/Perfil'
 import MisPostulaciones from './pages/trabajador/MisPostulaciones'
 import Candidatos from './pages/empleador/Candidatos'
+import MisContrataciones from './pages/MisContrataciones'
 
 
 // Componente que protege rutas privadas.
@@ -67,7 +68,9 @@ function App() {
           <Route path="/empleador/candidatos/:ofertaId" element={
             <RutaProtegida><Candidatos /></RutaProtegida>
           } />
-
+          <Route path="/mis-contrataciones" element={
+            <RutaProtegida><MisContrataciones /></RutaProtegida>
+          } />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

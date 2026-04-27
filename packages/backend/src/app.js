@@ -28,6 +28,12 @@ fastify.register(require('./modules/ofertas/ofertas.routes'), {
 fastify.register(require('./modules/postulaciones/postulaciones.routes'), {
   prefix: '/api/postulaciones'
 })
+fastify.register(require('./modules/contrataciones/contrataciones.routes'), {
+  prefix: '/api/contrataciones'
+})
+fastify.register(require('./modules/calificaciones/calificaciones.routes'), {
+  prefix: '/api/calificaciones'
+})
 
 // Ruta de prueba
 fastify.get('/', async () => {
