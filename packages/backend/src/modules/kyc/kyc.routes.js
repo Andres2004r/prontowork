@@ -1,20 +1,18 @@
 const kycController = require('./kyc.controller')
-const { verificarToken } = require('../../middlewares/auth.middleware')
+const { verificarToken, verificarAdmin } = require('../../middlewares/auth.middleware')
 
 async function kycRoutes(fastify) {
-  // GET /api/kyc/estado — ver estado de verificación
   fastify.get('/estado', {
     preHandler: [verificarToken]
   }, kycController.obtenerEstado)
 
-  // POST /api/kyc/solicitar — enviar documentos
   fastify.post('/solicitar', {
     preHandler: [verificarToken]
   }, kycController.solicitarVerificacion)
 
-  // PATCH /api/kyc/:usuarioId/decision — admin aprueba o rechaza
+  // Solo el admin puede aprobar o rechazar
   fastify.patch('/:usuarioId/decision', {
-    preHandler: [verificarToken]
+    preHandler: [verificarAdmin]
   }, kycController.actualizarVerificacion)
 }
 

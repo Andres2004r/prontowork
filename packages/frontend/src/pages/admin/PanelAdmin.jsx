@@ -15,23 +15,29 @@ export default function PanelAdmin() {
 
  // Después
 const cargarDatos = async () => {
+  console.log('cargarDatos ejecutado')
+  console.log('usuario actual:', JSON.parse(localStorage.getItem('usuario')))
   try {
     const [statsRes, usuariosRes, ofertasRes] = await Promise.all([
       api.get('/admin/stats'),
       api.get('/admin/usuarios'),
       api.get('/admin/ofertas')
     ])
+    console.log('Stats:', statsRes.data)
+    console.log('Usuarios:', usuariosRes.data)
+    console.log('Ofertas:', ofertasRes.data)
     setStats(statsRes.data)
     setUsuarios(usuariosRes.data.usuarios)
     setOfertas(ofertasRes.data.ofertas)
   } catch (error) {
-    console.error('Error cargando datos admin:', error)
+    console.error('Error completo:', error.response?.status, error.response?.data)
   } finally {
     setCargando(false)
   }
 }
 
 useEffect(() => {
+  console.log('useEffect ejecutado')
   const timer = setTimeout(() => {
     cargarDatos()
   }, 0)
