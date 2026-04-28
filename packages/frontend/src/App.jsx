@@ -14,7 +14,7 @@ import MisContrataciones from './pages/MisContrataciones'
 import Verificacion from './pages/Verificacion'
 import Consentimiento from './pages/Consentimiento'
 import BannerConsentimiento from './components/common/BannerConsentimiento'
-
+import PanelAdmin from './pages/admin/PanelAdmin'
 // Componente que protege rutas privadas.
 // Si el usuario no está logueado, lo redirige al login.
 function RutaProtegida({ children }) {
@@ -77,6 +77,9 @@ function App() {
             <RutaProtegida><Verificacion /></RutaProtegida>
           } />
           <Route path="/privacidad" element={<Consentimiento />} />
+          <Route path="/admin" element={
+            <RutaProtegida><PanelAdmin /></RutaProtegida>
+          } />
         </Routes>
         <BannerConsentimiento />
       </BrowserRouter>

@@ -66,7 +66,9 @@ fastify.register(require('./modules/kyc/kyc.routes'), {
 fastify.get('/', async () => {
   return { mensaje: 'API de ProntoWork funcionando ✅' }
 })
-
+fastify.register(require('./modules/admin/admin.routes'), {
+  prefix: '/api/admin'
+})
 const start = async () => {
   try {
     await fastify.listen({ port: process.env.PORT, host: '0.0.0.0' })
