@@ -1,6 +1,6 @@
 const pool = require('../../config/database')
 const bcrypt = require('bcrypt')
-
+const { enviarCorreoRecuperacion } = require('../../utils/email')
 // ─────────────────────────────────────────
 // REGISTRO DE USUARIO
 // ─────────────────────────────────────────
@@ -125,25 +125,20 @@ async function solicitarRecuperacion(email) {
     [email]
   )
 
-  if (resultado.rows.length === 0) {
-    // Por seguridad, no revelamos si el email existe o no.
-    // Siempre respondemos lo mismo para evitar que alguien
-    // pueda descubrir qué emails están registrados.
-    return
-  }
+  // Por seguridad siempre respondemos lo mismo
+  if (resultado.rows.length === 0) return
 
   const usuario = resultado.rows[0]
-
-  // Generar un token aleatorio de 6 dígitos
   const token = Math.floor(100000 + Math.random() * 900000).toString()
-
-  // El token expira en 30 minutos
   const expira = new Date(Date.now() + 30 * 60 * 1000)
 
   await pool.query(
     'UPDATE usuarios SET token_reset = $1, token_expira = $2 WHERE id = $3',
     [token, expira, usuario.id]
   )
+
+  // Enviar correo (en desarrollo muestra en consola)
+  await enviarCorreoRecuperacion(usuario.email, usuario.nombre, token)
 
   return { usuario, token }
 }

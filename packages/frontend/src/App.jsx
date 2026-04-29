@@ -17,6 +17,9 @@ import BannerConsentimiento from './components/common/BannerConsentimiento'
 // Verifica que tienes estos dos imports
 import LoginAdmin from './pages/admin/LoginAdmin'
 import PanelAdmin from './pages/admin/PanelAdmin'
+import RecuperarPassword from './pages/RecuperarPassword'
+import ResetearPassword from './pages/ResetearPassword'
+
 // Componente que protege rutas privadas.
 // Si el usuario no está logueado, lo redirige al login.
 // Ruta que requiere login normal
@@ -83,6 +86,8 @@ function App() {
           {/* Rutas públicas */}
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Registro />} />
+          <Route path="/recuperar-password" element={<RecuperarPassword />} />
+          <Route path="/resetear-password" element={<ResetearPassword />} />
 
           {/* Rutas privadas — requieren login */}
           <Route path="/perfil" element={

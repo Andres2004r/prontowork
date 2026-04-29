@@ -69,6 +69,19 @@ fastify.get('/', async () => {
 fastify.register(require('./modules/admin/admin.routes'), {
   prefix: '/api/admin'
 })
+
+// Registrar multipart para subida de archivos
+fastify.register(require('@fastify/multipart'), {
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB máximo
+  }
+})
+
+// Rutas de archivos
+fastify.register(require('./modules/archivos/archivos.routes'), {
+  prefix: '/api/archivos'
+})
+
 const start = async () => {
   try {
     await fastify.listen({ port: process.env.PORT, host: '0.0.0.0' })

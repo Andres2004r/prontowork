@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../services/api'
+import SubirDocumentosKYC from '../components/kyc/SubirDocumentosKYC'
 
 export default function Verificacion() {
   
@@ -36,26 +37,25 @@ useEffect(() => {
   return () => clearTimeout(timer)
 }, [])
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
-    setMensaje('')
+  const handleSubmit = async () => {
+  setError('')
+  setMensaje('')
 
-    if (!form.cedula_numero || !form.cedula_foto_url) {
-      return setError('El número de cédula y la foto son obligatorios')
-    }
-
-    setEnviando(true)
-    try {
-      const response = await api.post('/kyc/solicitar', form)
-      setMensaje(response.data.mensaje)
-      cargarEstado()
-    } catch (err) {
-      setError(err.response?.data?.error || 'Error al enviar la solicitud')
-    } finally {
-      setEnviando(false)
-    }
+  if (!form.cedula_numero || !form.cedula_foto_url) {
+    return setError('El número de cédula y la foto son obligatorios')
   }
+
+  setEnviando(true)
+  try {
+    const response = await api.post('/kyc/solicitar', form)
+    setMensaje(response.data.mensaje)
+    cargarEstado()
+  } catch (err) {
+    setError(err.response?.data?.error || 'Error al enviar la solicitud')
+  } finally {
+    setEnviando(false)
+  }
+}
 
   const estadoConfig = {
     pendiente:   { color: 'bg-yellow-100 text-yellow-700', icon: '⏳', label: 'En revisión' },
@@ -135,7 +135,7 @@ useEffect(() => {
               Enviar documentos
             </h2>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-4">
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -151,40 +151,18 @@ useEffect(() => {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  URL de foto de cédula
-                </label>
-                <input
-                  type="url"
-                  value={form.cedula_foto_url}
-                  onChange={(e) => setForm({ ...form, cedula_foto_url: e.target.value })}
-                  className="input-base"
-                  placeholder="https://... (sube la foto a Cloudinary o Drive)"
-                  autoComplete="off"
-                />
-                <p className="text-xs text-gray-400 mt-1">
-                  Sube la foto de tu cédula a Google Drive o Cloudinary y pega el enlace aquí.
-                  En la versión final se habilitará subida directa de archivos.
-                </p>
-              </div>
+           <SubirDocumentosKYC
+  onExito={(datos) => {
+    console.log('Datos recibidos:', datos)
+    setMensaje('Documentos subidos. Ahora envía tu solicitud.')
+    setForm(prev => ({
+      ...prev,
+      cedula_foto_url: datos.archivos?.cedula_foto_url || '',
+      selfie_url: datos.archivos?.selfie_url || ''
+    }))
+  }}
+/>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  URL de selfie sosteniendo la cédula{' '}
-                  <span className="text-gray-400">(opcional)</span>
-                </label>
-                <input
-                  type="url"
-                  value={form.selfie_url}
-                  onChange={(e) => setForm({ ...form, selfie_url: e.target.value })}
-                  className="input-base"
-                  placeholder="https://..."
-                  autoComplete="off"
-                />
-              </div>
-
-              {/* Consentimiento Ley 1581 */}
               <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
                 <p className="text-xs text-blue-700">
                   🔒 <strong>Protección de datos (Ley 1581/2012):</strong> Tu información
@@ -209,14 +187,14 @@ useEffect(() => {
               )}
 
               <button
-                type="submit"
-                disabled={enviando}
+                onClick={handleSubmit}
+                disabled={enviando || !form.cedula_numero || !form.cedula_foto_url}
                 className="btn-primary"
               >
-                {enviando ? 'Enviando documentos...' : 'Enviar para verificación'}
+                {enviando ? 'Enviando solicitud...' : 'Enviar para verificación'}
               </button>
 
-            </form>
+            </div>
           </div>
         )}
 

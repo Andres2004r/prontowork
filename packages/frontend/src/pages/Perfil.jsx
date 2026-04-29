@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import { obtenerPerfil, actualizarPerfil } from '../services/auth.service'
-
+import SubirFotoPerfil from '../components/perfil/SubirFotoPerfil'
 
 export default function Perfil() {
   const { usuario, cerrarSesion } = useAuth()
@@ -86,9 +86,12 @@ export default function Perfil() {
 
           {/* Avatar y nombre */}
           <div className="flex items-center gap-4 mb-6">
-            <div className="w-16 h-16 rounded-full bg-primary-100 flex items-center justify-center text-2xl">
-              {usuario?.tipo === 'trabajador' ? '👷' : '🏢'}
-            </div>
+            <SubirFotoPerfil
+              fotoActual={perfil?.foto_url}
+              onExito={(nuevaUrl) => {
+                setPerfil({ ...perfil, foto_url: nuevaUrl })
+              }}
+            />
             <div>
               <h2 className="text-xl font-semibold text-gray-800">
                 {perfil?.nombre}
