@@ -6,6 +6,7 @@ import { buscarOfertas } from '../../services/ofertas.service'
 import MapaOfertas from '../../components/mapa/MapaOfertas'
 import OfertaCard from '../../components/ofertas/OfertaCard'
 import { postularse } from '../../services/postulaciones.service'
+import PanelNotificaciones from '../../components/common/PanelNotificaciones'
 
   function PostularseBoton({ oferta, onExito }) {
   const [mensaje, setMensaje] = useState('')
@@ -134,6 +135,7 @@ useEffect(() => {
           <h1 className="text-lg font-bold text-primary-600">ProntoWork</h1>
           <div className="flex items-center gap-3">
             <span className="text-sm text-gray-500">Hola, {usuario?.nombre}</span>
+            <PanelNotificaciones />  {/* ← agregar aquí */}
             <button
               onClick={() => navigate('/trabajador/mis-postulaciones')}
               className="text-sm text-primary-600 hover:underline"

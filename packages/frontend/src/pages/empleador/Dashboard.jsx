@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import { misOfertas, cambiarEstado, eliminarOferta, duplicarOferta } from '../../services/ofertas.service'
+import PanelNotificaciones from '../../components/common/PanelNotificaciones'
 export default function DashboardEmpleador() {
   const { usuario, cerrarSesion } = useAuth()
   const navigate = useNavigate()
@@ -72,6 +73,7 @@ const handleDuplicar = async (id) => {
           <h1 className="text-lg font-bold text-primary-600">ProntoWork</h1>
           <div className="flex items-center gap-3">
             <span className="text-sm text-gray-500">{usuario?.nombre}</span>
+             <PanelNotificaciones />
             <button
               onClick={() => navigate('/perfil')}
               className="text-sm text-primary-600 hover:underline"

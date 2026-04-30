@@ -1,5 +1,9 @@
 const pool = require('../../config/database')
 
+
+let _io = null
+const setIO = (io) => { _io = io }
+const { crearNotificacion } = require('../../utils/notificaciones')
 // ─────────────────────────────────────────
 // CREAR POSTULACIÓN
 // ─────────────────────────────────────────
@@ -159,7 +163,34 @@ async function responderPostulacion(postulacionId, empleadorId, decision) {
     }
 
     await client.query('COMMIT')
+            // Notificar al trabajador
+            if (decision === 'aceptada') {
+              // Obtener datos del trabajador y la oferta
+              const datosPostulacion = await client.query(
+                `SELECT
+                  p.trabajador_id,
+                  o.titulo AS oferta_titulo,
+                  u.nombre AS empleador_nombre
+                FROM postulaciones p
+                JOIN ofertas_trabajo o ON o.id = p.oferta_id
+                JOIN usuarios u ON u.id = o.empleador_id
+                WHERE p.id = $1`,
+                [postulacionId]
+              )
 
+              if (datosPostulacion.rows.length > 0) {
+                const dp = datosPostulacion.rows[0]
+                await crearNotificacion(_io, {
+                  usuarioId: dp.trabajador_id,
+                  tipo: 'aceptado',
+                  titulo: '¡Tu postulación fue aceptada!',
+                  mensaje: `${dp.empleador_nombre} aceptó tu postulación para "${dp.oferta_titulo}"`,
+                  url: '/trabajador/mis-postulaciones'
+                })
+              }
+            }
+
+            await client.query('COMMIT')
     return { postulacionId, decision }
 
   } catch (error) {
@@ -174,5 +205,6 @@ module.exports = {
   crearPostulacion,
   misPostulaciones,
   candidatosOferta,
-  responderPostulacion
+  responderPostulacion,
+  setIO
 }

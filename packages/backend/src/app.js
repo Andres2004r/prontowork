@@ -82,6 +82,10 @@ fastify.register(require('./modules/archivos/archivos.routes'), {
   prefix: '/api/archivos'
 })
 
+fastify.register(require('./modules/notificaciones/notificaciones.routes'), {
+  prefix: '/api/notificaciones'
+})
+
 const start = async () => {
   try {
     await fastify.listen({ port: process.env.PORT, host: '0.0.0.0' })
@@ -96,6 +100,8 @@ const start = async () => {
     })
 
     iniciarChat(io)
+    const { setIO } = require('./modules/postulaciones/postulaciones.service')
+    setIO(io)
     console.log('💬 Chat en tiempo real iniciado')
 
   } catch (error) {
