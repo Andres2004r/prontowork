@@ -23,7 +23,7 @@ export default function Registro() {
     setForm({ ...form, [e.target.name]: e.target.value })
     setError('')
   }
-
+   const [consentimientoAceptado, setConsentimientoAceptado] = useState(false)
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -40,7 +40,9 @@ export default function Registro() {
     if (form.password.length < 8) {
       return setError('La contraseña debe tener mínimo 8 caracteres')
     }
-
+    if (!consentimientoAceptado) {
+      return setError('Debes aceptar la política de privacidad para registrarte')
+    }
     setCargando(true)
 
     try {
@@ -52,7 +54,11 @@ export default function Registro() {
         tipo: form.tipo
       })
 
-      guardarSesion(datos.token, datos.usuario)
+     guardarSesion(datos.token, datos.usuario)
+
+      // Guardar consentimiento aceptado al registrarse
+      localStorage.setItem('consentimiento_aceptado', 'true')
+      localStorage.setItem('consentimiento_fecha', new Date().toISOString())
 
       if (datos.usuario.tipo === 'trabajador') {
         navigate('/trabajador/dashboard')
@@ -205,15 +211,34 @@ export default function Registro() {
                 {error}
               </div>
             )}
+                      {/* Consentimiento Ley 1581 */}
+                      <div className="flex items-start gap-3 bg-blue-50 border border-blue-100
+                                      rounded-lg p-3">
+                        <input
+                          type="checkbox"
+                          id="consentimiento"
+                          checked={consentimientoAceptado}
+                          onChange={(e) => setConsentimientoAceptado(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 accent-primary-600 flex-shrink-0"
+                        />
+                        <label htmlFor="consentimiento" className="text-xs text-blue-700 cursor-pointer">
+                          He leído y acepto el{' '}
+                          <a href="/privacidad" target="_blank"
+                            className="underline font-medium hover:text-blue-900">
+                            tratamiento de mis datos personales
+                          </a>{' '}
+                          según la Ley 1581 de 2012. Entiendo que mis datos serán
+                          usados para conectarme con oportunidades laborales.
+                        </label>
+                      </div>
 
-            {/* Botón */}
-            <button
-              type="submit"
-              disabled={cargando}
-              className="btn-primary mt-2"
-            >
-              {cargando ? 'Creando cuenta...' : 'Crear cuenta'}
-            </button>
+                      <button
+                        type="submit"
+                        disabled={cargando || !consentimientoAceptado}
+                        className="btn-primary mt-2"
+                      >
+                        {cargando ? 'Creando cuenta...' : 'Crear cuenta'}
+                      </button>
 
           </form>
 
