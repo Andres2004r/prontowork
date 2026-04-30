@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
-import { misOfertas, cambiarEstado } from '../../services/ofertas.service'
-
+import { misOfertas, cambiarEstado, eliminarOferta, duplicarOferta } from '../../services/ofertas.service'
 export default function DashboardEmpleador() {
   const { usuario, cerrarSesion } = useAuth()
   const navigate = useNavigate()
@@ -45,7 +44,25 @@ useEffect(() => {
     completada: 'bg-purple-100 text-purple-700',
     cancelada:  'bg-red-100 text-red-600',
   }
+const handleEliminar = async (id) => {
+  if (!window.confirm('¿Estás seguro de que quieres eliminar esta oferta?')) return
+  try {
+    await eliminarOferta(id)
+    cargarOfertas()
+  } catch (error) {
+    alert(error.response?.data?.error || 'Error al eliminar')
+  }
+}
 
+const handleDuplicar = async (id) => {
+  try {
+    await duplicarOferta(id)
+    cargarOfertas()
+    alert('Oferta duplicada como borrador')
+  } catch (error) {
+    alert(error.response?.data?.error || 'Error al duplicar')
+  }
+}
   return (
     <div className="min-h-screen bg-gray-50">
 
@@ -137,32 +154,56 @@ useEffect(() => {
                   </span>
                 </div>
 
-                {/* Acciones */}
-                <div className="flex gap-2">
-                 <button
-                      onClick={() => navigate(`/empleador/candidatos/${oferta.id}`)}
-                      className="text-xs text-primary-600 hover:underline mr-3"
-                    >
-                      Ver candidatos ({oferta.total_postulaciones})
-                    </button>
+                
+               {/* Acciones */}
+                <div className="flex gap-3 flex-wrap">
+                  <button
+                    onClick={() => navigate(`/empleador/candidatos/${oferta.id}`)}
+                    className="text-xs text-primary-600 hover:underline"
+                  >
+                    Ver candidatos ({oferta.total_postulaciones})
+                  </button>
 
-                    {oferta.estado === 'publicada' && (
-                      <button
-                        onClick={() => handleCambiarEstado(oferta.id, 'cancelada')}
-                        className="text-xs text-red-500 hover:underline"
-                      >
-                        Cancelar oferta
-                      </button>
-                    )}
-                    {oferta.estado === 'cancelada' && (
-                      <button
-                        onClick={() => handleCambiarEstado(oferta.id, 'publicada')}
-                        className="text-xs text-primary-600 hover:underline"
-                      >
-                        Volver a publicar
-                      </button>
-                    )}
-                  
+                  <button
+                    onClick={() => navigate(`/empleador/editar-oferta/${oferta.id}`)}
+                    className="text-xs text-blue-500 hover:underline"
+                  >
+                    ✏️ Editar
+                  </button>
+
+                  <button
+                    onClick={() => handleDuplicar(oferta.id)}
+                    className="text-xs text-gray-500 hover:underline"
+                  >
+                    📋 Duplicar
+                  </button>
+
+                  {oferta.estado === 'publicada' && (
+                    <button
+                      onClick={() => handleCambiarEstado(oferta.id, 'cancelada')}
+                      className="text-xs text-orange-500 hover:underline"
+                    >
+                      ⏸ Pausar
+                    </button>
+                  )}
+
+                  {oferta.estado === 'cancelada' && (
+                    <button
+                      onClick={() => handleCambiarEstado(oferta.id, 'publicada')}
+                      className="text-xs text-primary-600 hover:underline"
+                    >
+                      ▶ Reactivar
+                    </button>
+                  )}
+
+                  {['borrador', 'cancelada'].includes(oferta.estado) && (
+                    <button
+                      onClick={() => handleEliminar(oferta.id)}
+                      className="text-xs text-red-500 hover:underline"
+                    >
+                      🗑️ Eliminar
+                    </button>
+                  )}
                 </div>
 
               </div>

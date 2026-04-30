@@ -176,10 +176,172 @@ async function cambiarEstado(ofertaId, empleadorId, nuevoEstado) {
   return resultado.rows[0]
 }
 
+// ─────────────────────────────────────────
+// EDITAR OFERTA
+// ─────────────────────────────────────────
+
+async function editarOferta(ofertaId, empleadorId, datos) {
+  const oferta = await pool.query(
+    'SELECT id, estado FROM ofertas_trabajo WHERE id = $1 AND empleador_id = $2',
+    [ofertaId, empleadorId]
+  )
+
+  if (oferta.rows.length === 0) {
+    throw new Error('Oferta no encontrada o no tienes permiso')
+  }
+
+  if (oferta.rows[0].estado === 'completada') {
+    throw new Error('No puedes editar una oferta completada')
+  }
+
+  const {
+    titulo, descripcion, categoria,
+    pago_monto, pago_tipo,
+    latitud, longitud, direccion, ciudad,
+    duracion_horas, personas_requeridas
+  } = datos
+
+  // Si vienen coordenadas actualizamos la ubicación, si no la dejamos igual
+  const tieneUbicacion = latitud != null && longitud != null
+
+  let consulta
+  let params
+
+  if (tieneUbicacion) {
+    consulta = `
+      UPDATE ofertas_trabajo SET
+        titulo              = COALESCE($1, titulo),
+        descripcion         = COALESCE($2, descripcion),
+        categoria           = COALESCE($3::categoria_trabajo, categoria),
+        pago_monto          = COALESCE($4, pago_monto),
+        pago_tipo           = COALESCE($5, pago_tipo),
+        ubicacion           = ST_MakePoint($6::float, $7::float)::GEOGRAPHY,
+        direccion           = COALESCE($8, direccion),
+        ciudad              = COALESCE($9, ciudad),
+        duracion_horas      = COALESCE($10::smallint, duracion_horas),
+        personas_requeridas = COALESCE($11::smallint, personas_requeridas)
+      WHERE id = $12 AND empleador_id = $13
+      RETURNING id, titulo, estado, categoria, ciudad
+    `
+    params = [
+      titulo, descripcion, categoria,
+      pago_monto, pago_tipo,
+      longitud, latitud,
+      direccion, ciudad,
+      duracion_horas, personas_requeridas,
+      ofertaId, empleadorId
+    ]
+  } else {
+    consulta = `
+      UPDATE ofertas_trabajo SET
+        titulo              = COALESCE($1, titulo),
+        descripcion         = COALESCE($2, descripcion),
+        categoria           = COALESCE($3::categoria_trabajo, categoria),
+        pago_monto          = COALESCE($4, pago_monto),
+        pago_tipo           = COALESCE($5, pago_tipo),
+        direccion           = COALESCE($6, direccion),
+        ciudad              = COALESCE($7, ciudad),
+        duracion_horas      = COALESCE($8::smallint, duracion_horas),
+        personas_requeridas = COALESCE($9::smallint, personas_requeridas)
+      WHERE id = $10 AND empleador_id = $11
+      RETURNING id, titulo, estado, categoria, ciudad
+    `
+    params = [
+      titulo, descripcion, categoria,
+      pago_monto, pago_tipo,
+      direccion, ciudad,
+      duracion_horas, personas_requeridas,
+      ofertaId, empleadorId
+    ]
+  }
+
+  const resultado = await pool.query(consulta, params)
+  return resultado.rows[0]
+}
+
+// ─────────────────────────────────────────
+// ELIMINAR OFERTA
+// ─────────────────────────────────────────
+
+async function eliminarOferta(ofertaId, empleadorId) {
+  // Verificar que la oferta pertenece al empleador
+  const oferta = await pool.query(
+    'SELECT id, estado FROM ofertas_trabajo WHERE id = $1 AND empleador_id = $2',
+    [ofertaId, empleadorId]
+  )
+
+  if (oferta.rows.length === 0) {
+    throw new Error('Oferta no encontrada o no tienes permiso')
+  }
+
+  // No se puede eliminar si tiene contrataciones activas
+  const contrataciones = await pool.query(
+    `SELECT c.id FROM contrataciones c
+     JOIN postulaciones p ON p.id = c.postulacion_id
+     WHERE p.oferta_id = $1 AND c.estado = 'activa'`,
+    [ofertaId]
+  )
+
+  if (contrataciones.rows.length > 0) {
+    throw new Error('No puedes eliminar una oferta con contrataciones activas')
+  }
+
+  await pool.query(
+    'DELETE FROM ofertas_trabajo WHERE id = $1 AND empleador_id = $2',
+    [ofertaId, empleadorId]
+  )
+
+  return { mensaje: 'Oferta eliminada correctamente' }
+}
+
+// ─────────────────────────────────────────
+// DUPLICAR OFERTA
+// ─────────────────────────────────────────
+
+async function duplicarOferta(ofertaId, empleadorId) {
+  const oferta = await pool.query(
+    `SELECT titulo, descripcion, categoria, pago_monto, pago_tipo,
+            ubicacion, direccion, ciudad, duracion_horas, personas_requeridas
+     FROM ofertas_trabajo
+     WHERE id = $1 AND empleador_id = $2`,
+    [ofertaId, empleadorId]
+  )
+
+  if (oferta.rows.length === 0) {
+    throw new Error('Oferta no encontrada o no tienes permiso')
+  }
+
+  const o = oferta.rows[0]
+
+  const resultado = await pool.query(
+    `INSERT INTO ofertas_trabajo (
+      empleador_id, titulo, descripcion, categoria,
+      pago_monto, pago_tipo, ubicacion, direccion, ciudad,
+      duracion_horas, personas_requeridas, estado
+    )
+    SELECT
+      $1,
+      CONCAT(titulo, ' (copia)'),
+      descripcion, categoria,
+      pago_monto, pago_tipo, ubicacion, direccion, ciudad,
+      duracion_horas, personas_requeridas,
+      'borrador'
+    FROM ofertas_trabajo
+    WHERE id = $2 AND empleador_id = $1
+    RETURNING id, titulo, estado`,
+    [empleadorId, ofertaId]
+  )
+
+  return resultado.rows[0]
+}
+
 module.exports = {
   crearOferta,
   buscarOfertas,
   misOfertas,
   detalleOferta,
-  cambiarEstado
+  cambiarEstado,
+  editarOferta,
+  eliminarOferta,
+  duplicarOferta
 }

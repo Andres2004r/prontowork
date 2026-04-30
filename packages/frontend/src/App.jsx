@@ -19,6 +19,7 @@ import LoginAdmin from './pages/admin/LoginAdmin'
 import PanelAdmin from './pages/admin/PanelAdmin'
 import RecuperarPassword from './pages/RecuperarPassword'
 import ResetearPassword from './pages/ResetearPassword'
+import EditarOferta from './pages/empleador/EditarOferta'
 
 // Componente que protege rutas privadas.
 // Si el usuario no está logueado, lo redirige al login.
@@ -126,6 +127,9 @@ function App() {
           <Route path="/admin" element={
             <RutaAdmin><PanelAdmin /></RutaAdmin>
           } />
+          <Route path="/empleador/editar-oferta/:id" element={
+              <RutaProtegida><EditarOferta /></RutaProtegida>
+            } />
           
         </Routes>
         <BannerConsentimiento />

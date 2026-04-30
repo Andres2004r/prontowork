@@ -107,11 +107,84 @@ async function cambiarEstado(request, reply) {
     return reply.code(500).send({ error: 'Error al cambiar el estado' })
   }
 }
+async function editarOferta(request, reply) {
+  try {
+    const { id: empleadorId, tipo } = request.user
+
+    if (tipo !== 'empleador') {
+      return reply.code(403).send({
+        error: 'Solo los empleadores pueden editar ofertas'
+      })
+    }
+
+    const { id } = request.params
+    const datos = request.body
+
+    const oferta = await ofertasService.editarOferta(id, empleadorId, datos)
+
+    return reply.send({
+      mensaje: 'Oferta actualizada correctamente',
+      oferta
+    })
+
+  } catch (error) {
+    if (error.message.includes('permiso') ||
+        error.message.includes('completada')) {
+      return reply.code(400).send({ error: error.message })
+    }
+    console.error('Error editando oferta:', error.message)
+    return reply.code(500).send({ error: 'Error al editar la oferta' })
+  }
+}
+
+async function eliminarOferta(request, reply) {
+  try {
+    const { id: empleadorId, tipo } = request.user
+
+    if (tipo !== 'empleador') {
+      return reply.code(403).send({
+        error: 'Solo los empleadores pueden eliminar ofertas'
+      })
+    }
+
+    const { id } = request.params
+    const resultado = await ofertasService.eliminarOferta(id, empleadorId)
+    return reply.send(resultado)
+
+  } catch (error) {
+    if (error.message.includes('permiso') ||
+        error.message.includes('activas')) {
+      return reply.code(400).send({ error: error.message })
+    }
+    console.error('Error eliminando oferta:', error.message)
+    return reply.code(500).send({ error: 'Error al eliminar la oferta' })
+  }
+}
+
+async function duplicarOferta(request, reply) {
+  try {
+    const { id: empleadorId } = request.user
+    const { id } = request.params
+    const oferta = await ofertasService.duplicarOferta(id, empleadorId)
+    return reply.send({
+      mensaje: 'Oferta duplicada como borrador',
+      oferta
+    })
+  } catch (error) {
+    if (error.message.includes('permiso')) {
+      return reply.code(400).send({ error: error.message })
+    }
+    return reply.code(500).send({ error: 'Error al duplicar la oferta' })
+  }
+}
 
 module.exports = {
   crearOferta,
   buscarOfertas,
   misOfertas,
   detalleOferta,
-  cambiarEstado
+  cambiarEstado,
+  editarOferta,
+  eliminarOferta,
+  duplicarOferta
 }

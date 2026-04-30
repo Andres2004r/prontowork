@@ -24,6 +24,21 @@ async function ofertasRoutes(fastify) {
   fastify.patch('/:id/estado', {
     preHandler: [verificarToken]
   }, ofertasController.cambiarEstado)
+
+  // PUT /api/ofertas/:id — editar oferta
+fastify.put('/:id', {
+  preHandler: [verificarToken]
+}, ofertasController.editarOferta)
+
+// DELETE /api/ofertas/:id — eliminar oferta
+fastify.delete('/:id', {
+  preHandler: [verificarToken]
+}, ofertasController.eliminarOferta)
+
+// POST /api/ofertas/:id/duplicar — duplicar oferta
+fastify.post('/:id/duplicar', {
+  preHandler: [verificarToken]
+}, ofertasController.duplicarOferta)
 }
 
 module.exports = ofertasRoutes
