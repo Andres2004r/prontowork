@@ -14,6 +14,7 @@ import MisContrataciones from './pages/MisContrataciones'
 import Verificacion from './pages/Verificacion'
 import Consentimiento from './pages/Consentimiento'
 import BannerConsentimiento from './components/common/BannerConsentimiento'
+import Landing from './pages/Landing'
 // Verifica que tienes estos dos imports
 import LoginAdmin from './pages/admin/LoginAdmin'
 import PanelAdmin from './pages/admin/PanelAdmin'
@@ -102,7 +103,7 @@ function App() {
           } />
 
           {/* Ruta por defecto */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
+         <Route path="/" element={<Landing />} />
 
           <Route path="/empleador/publicar-oferta" element={
             <RutaProtegida><PublicarOferta /></RutaProtegida>
@@ -130,7 +131,7 @@ function App() {
           <Route path="/empleador/editar-oferta/:id" element={
               <RutaProtegida><EditarOferta /></RutaProtegida>
             } />
-          
+          <Route path="/" element={<Landing />} />
         </Routes>
         <BannerConsentimiento />
       </BrowserRouter>

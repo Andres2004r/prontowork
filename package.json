@@ -16,5 +16,8 @@
   "bugs": {
     "url": "https://github.com/Andres2004r/prontowork/issues"
   },
-  "homepage": "https://github.com/Andres2004r/prontowork#readme"
+  "homepage": "https://github.com/Andres2004r/prontowork#readme",
+  "dependencies": {
+    "lucide-react": "^1.14.0"
+  }
 }
