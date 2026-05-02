@@ -44,7 +44,7 @@ export default function PanelNotificaciones() {
   }
 
   return (
-    <div className="relative">
+  <div className="relative z-[10000]">
 
       {/* Botón del campana */}
       <button
@@ -71,12 +71,12 @@ export default function PanelNotificaciones() {
         <>
           {/* Overlay para cerrar */}
           <div
-            className="fixed inset-0 z-40"
-            onClick={() => setAbierto(false)}
-          />
+              className="fixed inset-0 z-[9999]"
+              onClick={() => setAbierto(false)}
+            />
 
           <div className="absolute right-0 top-10 w-80 bg-white rounded-2xl
-                          shadow-xl border border-gray-100 z-50 overflow-hidden">
+                shadow-xl border border-gray-100 z-[10000] overflow-hidden">
 
             {/* Header */}
             <div className="flex justify-between items-center px-4 py-3
