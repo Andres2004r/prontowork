@@ -1,16 +1,36 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useDarkMode } from '../../hooks/useDarkMode'
 import { candidatosOferta, responderPostulacion } from '../../services/postulaciones.service'
 import ChatWindow from '../../components/chat/ChatWindow'
+
+const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="0"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+const IconSun = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+const IconMoon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+const IconChevronLeft = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+const IconCheck = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+const IconX = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+const IconChat = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+const IconStar = ({filled}) => <svg width="13" height="13" viewBox="0 0 24 24" fill={filled ? 'hsl(var(--warning))' : 'none'} stroke="hsl(var(--warning))" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+const IconUsers = () => <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+
+const estadoConfig = {
+  enviada:   { label: 'Pendiente', bg: 'hsl(var(--warning-muted))', color: 'hsl(var(--warning))' },
+  revisada:  { label: 'Revisada',  bg: 'hsl(var(--info-muted))',    color: 'hsl(var(--info))'    },
+  aceptada:  { label: 'Aceptado',  bg: 'hsl(var(--success-muted))', color: 'hsl(var(--success))' },
+  rechazada: { label: 'Rechazado', bg: 'hsl(var(--error-muted))',   color: 'hsl(var(--error))'   },
+}
 
 export default function Candidatos() {
   const { ofertaId } = useParams()
   const navigate = useNavigate()
+  const [dark, setDark] = useDarkMode()
 
   const [candidatos, setCandidatos] = useState([])
   const [cargando, setCargando] = useState(true)
   const [chatActivo, setChatActivo] = useState(null)
   const [procesando, setProcesando] = useState(null)
+  const [filtro, setFiltro] = useState('todos')
 
   useEffect(() => {
     const cargar = async () => {
@@ -30,13 +50,9 @@ export default function Candidatos() {
     setProcesando(postulacionId)
     try {
       await responderPostulacion(postulacionId, decision)
-      // Actualizar el estado localmente sin recargar
-      setCandidatos((prev) =>
-        prev.map((c) =>
-          c.id === postulacionId ? { ...c, estado: decision } : c
-        )
+      setCandidatos(prev =>
+        prev.map(c => c.id === postulacionId ? { ...c, estado: decision } : c)
       )
-      // Si fue aceptado, recargar para obtener el contratacion_id
       if (decision === 'aceptada') {
         const datos = await candidatosOferta(ofertaId)
         setCandidatos(datos.candidatos)
@@ -48,122 +64,209 @@ export default function Candidatos() {
     }
   }
 
-  const estadoConfig = {
-    enviada:   { color: 'bg-yellow-100 text-yellow-700', label: '⏳ Pendiente' },
-    revisada:  { color: 'bg-blue-100 text-blue-700',    label: '👁️ Revisada' },
-    aceptada:  { color: 'bg-green-100 text-green-700',  label: '✅ Aceptado' },
-    rechazada: { color: 'bg-red-100 text-red-600',      label: '❌ Rechazado' }
+  const candidatosFiltrados = filtro === 'todos'
+    ? candidatos
+    : candidatos.filter(c => c.estado === filtro)
+
+  const stats = {
+    total: candidatos.length,
+    pendientes: candidatos.filter(c => c.estado === 'enviada').length,
+    aceptados: candidatos.filter(c => c.estado === 'aceptada').length,
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div style={{ minHeight: '100vh', backgroundColor: 'hsl(var(--background))' }}>
 
-      <nav className="bg-white border-b border-gray-100 px-4 py-3 sticky top-0 z-10">
-        <div className="max-w-2xl mx-auto flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="text-gray-500">←</button>
-          <h1 className="text-lg font-semibold text-gray-800">
-            Candidatos ({candidatos.length})
-          </h1>
+      {/* NAVBAR */}
+      <nav style={{ backgroundColor: 'hsl(var(--surface))', borderBottom: '1px solid hsl(var(--border))', position: 'sticky', top: 0, zIndex: 40, boxShadow: 'var(--shadow-xs)' }}>
+        <div style={{ maxWidth: 860, margin: '0 auto', padding: '0 20px', display: 'flex', alignItems: 'center', height: 60, gap: 12 }}>
+          <button onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 8, backgroundColor: 'transparent', border: 'none', cursor: 'pointer', color: 'hsl(var(--text-secondary))', fontSize: 13, fontWeight: 500, fontFamily: 'inherit' }}>
+            <IconChevronLeft /> Volver
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ width: 28, height: 28, borderRadius: 7, backgroundColor: 'hsl(var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconZap /></div>
+            <span style={{ fontWeight: 700, fontSize: 15, color: 'hsl(var(--text-primary))', letterSpacing: '-0.02em' }}>
+              Pronto<span style={{ color: 'hsl(var(--primary))' }}>Work</span>
+            </span>
+          </div>
+          <div style={{ flex: 1 }} />
+          <button onClick={() => setDark(!dark)} style={{ padding: 8, borderRadius: 8, backgroundColor: 'transparent', border: 'none', cursor: 'pointer', color: 'hsl(var(--text-secondary))' }}>
+            {dark ? <IconSun /> : <IconMoon />}
+          </button>
         </div>
       </nav>
 
-      <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
+      <div style={{ maxWidth: 860, margin: '0 auto', padding: '24px 20px' }}>
 
+        {/* Header */}
+        <div style={{ marginBottom: 20 }}>
+          <h2 style={{ color: 'hsl(var(--text-primary))', marginBottom: 4 }}>
+            Candidatos
+          </h2>
+          <p style={{ color: 'hsl(var(--text-secondary))', fontSize: 14 }}>
+            {stats.total} postulaciones · {stats.pendientes} pendientes · {stats.aceptados} aceptados
+          </p>
+        </div>
+
+        {/* Stats mini */}
+        {!cargando && candidatos.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 20 }}>
+            {[
+              { label: 'Total', value: stats.total, color: 'hsl(var(--primary))' },
+              { label: 'Pendientes', value: stats.pendientes, color: 'hsl(var(--warning))' },
+              { label: 'Aceptados', value: stats.aceptados, color: 'hsl(var(--success))' },
+            ].map((s, i) => (
+              <div key={i} style={{ backgroundColor: 'hsl(var(--surface))', border: '1px solid hsl(var(--border))', borderRadius: 12, padding: '14px 16px', boxShadow: 'var(--shadow-xs)' }}>
+                <p style={{ fontSize: 24, fontWeight: 800, color: s.color, letterSpacing: '-0.02em', lineHeight: 1 }}>{s.value}</p>
+                <p style={{ fontSize: 12, color: 'hsl(var(--text-secondary))', marginTop: 3, fontWeight: 500 }}>{s.label}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Filtros */}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
+          {[
+            { valor: 'todos', label: 'Todos' },
+            { valor: 'enviada', label: 'Pendientes' },
+            { valor: 'aceptada', label: 'Aceptados' },
+            { valor: 'rechazada', label: 'Rechazados' },
+          ].map(f => (
+            <button key={f.valor} onClick={() => setFiltro(f.valor)} style={{
+              padding: '6px 14px', borderRadius: 9999, fontSize: 13, fontWeight: 600,
+              fontFamily: 'inherit', border: filtro === f.valor ? 'none' : '1px solid hsl(var(--border))',
+              cursor: 'pointer', transition: 'all 200ms ease',
+              backgroundColor: filtro === f.valor ? 'hsl(var(--primary))' : 'hsl(var(--surface))',
+              color: filtro === f.valor ? 'white' : 'hsl(var(--text-secondary))',
+              boxShadow: filtro === f.valor ? 'none' : 'var(--shadow-xs)',
+            }}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Lista */}
         {cargando ? (
-          <p className="text-center text-gray-500 py-8">Cargando candidatos...</p>
-        ) : candidatos.length === 0 ? (
-          <div className="bg-white rounded-xl border border-gray-100 p-8 text-center">
-            <p className="text-4xl mb-3">👥</p>
-            <p className="text-gray-500">Aún no hay candidatos para esta oferta</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {[1,2,3].map(i => (
+              <div key={i} style={{ backgroundColor: 'hsl(var(--surface))', border: '1px solid hsl(var(--border))', borderRadius: 14, padding: 20 }}>
+                {[60, 80, 40].map((w, j) => (
+                  <div key={j} className="skeleton" style={{ width: `${w}%`, height: 14, borderRadius: 6, marginBottom: 10 }} />
+                ))}
+              </div>
+            ))}
+          </div>
+        ) : candidatosFiltrados.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '64px 24px', backgroundColor: 'hsl(var(--surface))', border: '1px solid hsl(var(--border))', borderRadius: 16 }}>
+            <div style={{ width: 52, height: 52, backgroundColor: 'hsl(var(--primary-muted))', color: 'hsl(var(--primary))', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+              <IconUsers />
+            </div>
+            <h4 style={{ color: 'hsl(var(--text-primary))', marginBottom: 8 }}>
+              {filtro === 'todos' ? 'Aún no hay candidatos' : `No hay candidatos ${filtro === 'enviada' ? 'pendientes' : filtro === 'aceptada' ? 'aceptados' : 'rechazados'}`}
+            </h4>
+            <p style={{ color: 'hsl(var(--text-secondary))', fontSize: 14, maxWidth: 280, margin: '0 auto' }}>
+              Los trabajadores que se postulen aparecerán aquí
+            </p>
           </div>
         ) : (
-          candidatos.map((c) => {
-            const config = estadoConfig[c.estado] || estadoConfig.enviada
-
-            return (
-              <div key={c.id}
-                   className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
-
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary-100
-                                    flex items-center justify-center text-lg">
-                      👷
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {candidatosFiltrados.map(c => {
+              const ec = estadoConfig[c.estado] || estadoConfig.enviada
+              const calificacion = Number(c.calificacion_prom) || 0
+              return (
+                <div key={c.id} style={{ backgroundColor: 'hsl(var(--surface))', border: '1px solid hsl(var(--border))', borderRadius: 14, padding: 20, boxShadow: 'var(--shadow-xs)', transition: 'all 200ms ease' }}
+                  onMouseEnter={e => e.currentTarget.style.boxShadow = 'var(--shadow-md)'}
+                  onMouseLeave={e => e.currentTarget.style.boxShadow = 'var(--shadow-xs)'}
+                >
+                  {/* Header candidato */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, marginBottom: 12 }}>
+                    <div style={{ width: 44, height: 44, borderRadius: '50%', backgroundColor: 'hsl(var(--primary-muted))', color: 'hsl(var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700, flexShrink: 0 }}>
+                      {c.trabajador_nombre?.[0]?.toUpperCase() || '?'}
                     </div>
-                    <div>
-                      <h3 className="font-semibold text-gray-800">
-                        {c.trabajador_nombre}
-                      </h3>
-                      <p className="text-xs text-gray-400">
-                        ⭐ {c.calificacion_prom || '0.00'} · {c.total_trabajos || 0} trabajos
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                        <h4 style={{ color: 'hsl(var(--text-primary))', fontSize: 15, margin: 0 }}>
+                          {c.trabajador_nombre}
+                        </h4>
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 9999, backgroundColor: ec.bg, color: ec.color }}>
+                          {ec.label}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                        {calificacion > 0 && (
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, color: 'hsl(var(--text-secondary))' }}>
+                            {[1,2,3,4,5].map(s => <IconStar key={s} filled={s <= Math.round(calificacion)} />)}
+                            <span style={{ marginLeft: 2 }}>{calificacion.toFixed(1)}</span>
+                          </span>
+                        )}
+                        {c.total_trabajos > 0 && (
+                          <span style={{ fontSize: 12, color: 'hsl(var(--text-secondary))' }}>
+                            {c.total_trabajos} trabajos
+                          </span>
+                        )}
+                        {c.experiencia_anios > 0 && (
+                          <span style={{ fontSize: 12, color: 'hsl(var(--text-secondary))' }}>
+                            {c.experiencia_anios} años exp.
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Habilidades */}
+                  {c.habilidades && c.habilidades.length > 0 && (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+                      {c.habilidades.map((h, i) => (
+                        <span key={i} style={{ fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 9999, backgroundColor: 'hsl(var(--surface-muted))', color: 'hsl(var(--text-secondary))' }}>
+                          {h}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Mensaje */}
+                  {c.mensaje && (
+                    <div style={{ backgroundColor: 'hsl(var(--surface-muted))', borderRadius: 10, padding: '10px 14px', marginBottom: 12, borderLeft: '3px solid hsl(var(--primary) / 0.3)' }}>
+                      <p style={{ fontSize: 13, color: 'hsl(var(--text-secondary))', lineHeight: 1.6, fontStyle: 'italic' }}>
+                        "{c.mensaje}"
                       </p>
                     </div>
+                  )}
+
+                  {/* Acciones */}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {c.estado === 'enviada' && (
+                      <>
+                        <button
+                          onClick={() => handleResponder(c.id, 'rechazada')}
+                          disabled={procesando === c.id}
+                          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '8px 14px', borderRadius: 9, backgroundColor: 'hsl(var(--error-muted))', color: 'hsl(var(--error))', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', opacity: procesando === c.id ? 0.6 : 1 }}
+                        >
+                          <IconX /> Rechazar
+                        </button>
+                        <button
+                          onClick={() => handleResponder(c.id, 'aceptada')}
+                          disabled={procesando === c.id}
+                          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '8px 16px', borderRadius: 9, backgroundColor: 'hsl(var(--primary))', color: 'white', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', opacity: procesando === c.id ? 0.6 : 1 }}
+                        >
+                          <IconCheck /> Aceptar
+                        </button>
+                      </>
+                    )}
+
+                    {c.estado === 'aceptada' && c.contratacion_id && (
+                      <button
+                        onClick={() => setChatActivo({ contratacionId: c.contratacion_id, receptorId: c.trabajador_id, receptorNombre: c.trabajador_nombre })}
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 9, backgroundColor: 'hsl(var(--primary))', color: 'white', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}
+                      >
+                        <IconChat /> Chatear con {c.trabajador_nombre}
+                      </button>
+                    )}
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${config.color}`}>
-                    {config.label}
-                  </span>
                 </div>
-
-                {/* Habilidades */}
-                {c.habilidades && c.habilidades.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mb-3">
-                    {c.habilidades.map((h, i) => (
-                      <span key={i}
-                            className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
-                        {h}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {/* Mensaje de postulación */}
-                {c.mensaje && (
-                  <p className="text-sm text-gray-600 mb-3 bg-gray-50
-                                rounded-lg p-3 italic">
-                    "{c.mensaje}"
-                  </p>
-                )}
-
-                {/* Botones de acción */}
-                {c.estado === 'enviada' && (
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleResponder(c.id, 'rechazada')}
-                      disabled={procesando === c.id}
-                      className="flex-1 py-2 border border-red-200 text-red-500
-                                 hover:bg-red-50 rounded-lg text-sm transition-colors"
-                    >
-                      ✕ Rechazar
-                    </button>
-                    <button
-                      onClick={() => handleResponder(c.id, 'aceptada')}
-                      disabled={procesando === c.id}
-                      className="flex-1 py-2 bg-primary-600 hover:bg-primary-700
-                                 text-white rounded-lg text-sm transition-colors"
-                    >
-                      ✓ Aceptar
-                    </button>
-                  </div>
-                )}
-
-                {/* Botón chat — solo si fue aceptado */}
-                {c.estado === 'aceptada' && c.contratacion_id && (
-                  <button
-                    onClick={() => setChatActivo({
-                      contratacionId: c.contratacion_id,
-                      receptorId: c.trabajador_id,
-                      receptorNombre: c.trabajador_nombre
-                    })}
-                    className="w-full py-2 bg-primary-600 hover:bg-primary-700
-                               text-white rounded-lg text-sm font-medium transition-colors"
-                  >
-                    💬 Chatear con {c.trabajador_nombre}
-                  </button>
-                )}
-
-              </div>
-            )
-          })
+              )
+            })}
+          </div>
         )}
       </div>
 
@@ -175,7 +278,6 @@ export default function Candidatos() {
           onCerrar={() => setChatActivo(null)}
         />
       )}
-
     </div>
   )
 }
