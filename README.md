@@ -39,7 +39,8 @@ Ver `.env.example` en cada carpeta.
 
 ## Equipo
 
-- Jean — Backend líder
-- Mateo — Frontend
-- Andrés — QA
-    
+| Rol | Nombre |
+|-----|--------|
+| Desarrollador Full Stack | Andrés |
+
+> Proyecto desarrollado íntegramente por Andrés — diseño, frontend, backend, base de datos y despliegue.
