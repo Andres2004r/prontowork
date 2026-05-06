@@ -41,6 +41,6 @@ Ver `.env.example` en cada carpeta.
 
 | Rol | Nombre |
 |-----|--------|
-| Desarrollador Full Stack | Andrés |
+| Desarrollador Full Stack | Andrés Felipe Ramirez|
 
 > Proyecto desarrollado íntegramente por Andrés — diseño, frontend, backend, base de datos y despliegue.
