@@ -3,6 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import api from '../../services/api'
 
+const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="0"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+const IconCheck = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+const IconX = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+
 export default function PanelAdmin() {
   const { usuario, cerrarSesion } = useAuth()
   const navigate = useNavigate()
@@ -17,31 +21,30 @@ export default function PanelAdmin() {
   const [buscar, setBuscar] = useState('')
   const [filtroTipo, setFiltroTipo] = useState('')
   const [filtroVerificado, setFiltroVerificado] = useState('')
-  
 
   const cargarDatos = async () => {
     try {
-      const [statsRes, usuariosRes, ofertasRes, kycRes, logsRes] = await Promise.all([
+      const [sR, uR, oR, kR, lR] = await Promise.all([
         api.get('/admin/stats'),
         api.get('/admin/usuarios'),
         api.get('/admin/ofertas'),
         api.get('/admin/kyc-pendientes'),
-        api.get('/admin/logs')
+        api.get('/admin/logs'),
       ])
-      setStats(statsRes.data)
-      setUsuarios(usuariosRes.data.usuarios)
-      setOfertas(ofertasRes.data.ofertas)
-      setKycPendientes(kycRes.data.solicitudes)
-      setLogs(logsRes.data.logs)
+      setStats(sR.data)
+      setUsuarios(uR.data.usuarios)
+      setOfertas(oR.data.ofertas)
+      setKycPendientes(kR.data.solicitudes)
+      setLogs(lR.data.logs)
     } catch (error) {
-      console.error('Error cargando datos admin:', error)
+      console.error('Error:', error)
     } finally {
       setCargando(false)
     }
   }
 
   useEffect(() => {
-    const timer = setTimeout(() => cargarDatos(), 0)
+    const timer = setTimeout(cargarDatos, 0)
     return () => clearTimeout(timer)
 
   }, [])
@@ -52,11 +55,10 @@ export default function PanelAdmin() {
       if (buscar) params.append('buscar', buscar)
       if (filtroTipo) params.append('tipo', filtroTipo)
       if (filtroVerificado) params.append('verificado', filtroVerificado)
-
       const res = await api.get(`/admin/usuarios?${params}`)
       setUsuarios(res.data.usuarios)
     } catch (error) {
-      console.error('Error buscando:', error)
+      console.error('Error:', error)
     }
   }
 
@@ -78,72 +80,79 @@ export default function PanelAdmin() {
     }
   }
 
+  // Estilos base
+  //const surface = { backgroundColor: 'hsl(var(--surface))', border: '1px solid hsl(var(--border))', borderRadius: 14 }
+  const inputStyle = { padding: '9px 12px', fontSize: 13, fontFamily: 'inherit', border: '1.5px solid hsl(var(--border))', borderRadius: 9, backgroundColor: 'hsl(var(--surface))', color: 'hsl(var(--text-primary))', outline: 'none', transition: 'all 200ms ease' }
+
   const estadoColor = {
-    publicada:  'bg-green-100 text-green-700',
-    borrador:   'bg-gray-100 text-gray-600',
-    en_curso:   'bg-blue-100 text-blue-700',
-    completada: 'bg-purple-100 text-purple-700',
-    cancelada:  'bg-red-100 text-red-600'
+    publicada:  { bg: 'hsl(var(--success-muted))', color: 'hsl(var(--success))' },
+    borrador:   { bg: 'hsl(var(--surface-muted))', color: 'hsl(var(--text-secondary))' },
+    en_curso:   { bg: 'hsl(var(--info-muted))',    color: 'hsl(var(--info))'    },
+    completada: { bg: 'hsl(var(--primary-muted))', color: 'hsl(var(--primary))' },
+    cancelada:  { bg: 'hsl(var(--error-muted))',   color: 'hsl(var(--error))'   },
   }
 
   const verificadoColor = {
-    verificado: 'bg-green-100 text-green-700',
-    pendiente:  'bg-yellow-100 text-yellow-700',
-    rechazado:  'bg-red-100 text-red-600'
+    verificado: { bg: 'hsl(var(--success-muted))', color: 'hsl(var(--success))' },
+    pendiente:  { bg: 'hsl(var(--warning-muted))', color: 'hsl(var(--warning))' },
+    rechazado:  { bg: 'hsl(var(--error-muted))',   color: 'hsl(var(--error))'   },
   }
 
-  if (cargando) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <p className="text-gray-400">Cargando panel...</p>
+  const tabs = [
+    { id: 'stats',    label: '📊 Estadísticas' },
+    { id: 'kyc',      label: `🪪 KYC (${kycPendientes.length})` },
+    { id: 'usuarios', label: '👥 Usuarios' },
+    { id: 'ofertas',  label: '📋 Ofertas' },
+    { id: 'logs',     label: '📝 Logs' },
+  ]
+
+  if (cargando) return (
+    <div style={{ minHeight: '100vh', backgroundColor: '#0F1110', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgba(255,255,255,0.1)', borderTopColor: '#10B981', animation: 'spin 0.8s linear infinite', margin: '0 auto 12px' }} />
+        <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>Cargando panel...</p>
       </div>
-    )
-  }
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  )
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div style={{ minHeight: '100vh', backgroundColor: '#0F1110', fontFamily: 'inherit' }}>
 
-      {/* Navbar */}
-      <nav className="bg-gray-900 text-white px-4 py-3 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <h1 className="font-bold text-lg">ProntoWork</h1>
-            <span className="text-xs bg-red-500 px-2 py-0.5 rounded-full">
-              Admin
+      {/* NAVBAR DARK */}
+      <nav style={{ backgroundColor: '#1A1A18', borderBottom: '1px solid rgba(255,255,255,0.06)', position: 'sticky', top: 0, zIndex: 40 }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px', display: 'flex', alignItems: 'center', height: 60, gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: '#10B981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <IconZap />
+            </div>
+            <span style={{ fontWeight: 700, fontSize: 16, color: '#F5F4F0', letterSpacing: '-0.02em' }}>
+              ProntoWork
             </span>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-300">{usuario?.nombre}</span>
-            <button
-              onClick={() => { cerrarSesion(); navigate('/admin/login') }}
-              className="text-sm text-red-400 hover:text-red-300"
-            >
-              Salir
-            </button>
-          </div>
+          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 9999, backgroundColor: '#DC262620', color: '#DC2626', border: '1px solid #DC262630' }}>
+            Admin
+          </span>
+          <div style={{ flex: 1 }} />
+          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>{usuario?.nombre}</span>
+          <button onClick={() => { cerrarSesion(); navigate('/admin/login') }} style={{ fontSize: 13, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 500 }}>
+            Salir
+          </button>
         </div>
       </nav>
 
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px' }}>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6 flex-wrap">
-          {[
-            { id: 'stats', label: '📊 Estadísticas' },
-            { id: 'kyc', label: `🪪 KYC (${kycPendientes.length})` },
-            { id: 'usuarios', label: '👥 Usuarios' },
-            { id: 'ofertas', label: '📋 Ofertas' },
-            { id: 'logs', label: '📝 Logs' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setVista(tab.id)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                vista === tab.id
-                  ? 'bg-gray-900 text-white'
-                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-              }`}
-            >
+        {/* TABS */}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 24 }}>
+          {tabs.map(tab => (
+            <button key={tab.id} onClick={() => setVista(tab.id)} style={{
+              padding: '8px 16px', borderRadius: 10, fontSize: 13, fontWeight: 600,
+              fontFamily: 'inherit', border: 'none', cursor: 'pointer',
+              transition: 'all 200ms ease',
+              backgroundColor: vista === tab.id ? '#10B981' : 'rgba(255,255,255,0.05)',
+              color: vista === tab.id ? 'white' : 'rgba(255,255,255,0.5)',
+            }}>
               {tab.label}
             </button>
           ))}
@@ -151,236 +160,166 @@ export default function PanelAdmin() {
 
         {/* ── ESTADÍSTICAS ── */}
         {vista === 'stats' && stats && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
               {[
-                { label: 'Usuarios totales', valor: stats.total_usuarios, icon: '👥', color: 'bg-blue-50' },
-                { label: 'Trabajadores', valor: stats.total_trabajadores, icon: '👷', color: 'bg-green-50' },
-                { label: 'Empleadores', valor: stats.total_empleadores, icon: '🏢', color: 'bg-purple-50' },
-                { label: 'Ofertas activas', valor: stats.ofertas_activas, icon: '📋', color: 'bg-yellow-50' },
-                { label: 'KYC pendientes', valor: stats.verificados_pendientes, icon: '⏳', color: 'bg-red-50' },
-              ].map((stat) => (
-                <div key={stat.label}
-                     className={`${stat.color} rounded-xl p-4 shadow-sm border border-white`}>
-                  <p className="text-2xl mb-1">{stat.icon}</p>
-                  <p className="text-2xl font-bold text-gray-800">{stat.valor || 0}</p>
-                  <p className="text-xs text-gray-500">{stat.label}</p>
+                { label: 'Usuarios totales', valor: stats.total_usuarios, color: '#10B981' },
+                { label: 'Trabajadores', valor: stats.total_trabajadores, color: '#10B981' },
+                { label: 'Empleadores', valor: stats.total_empleadores, color: '#6366F1' },
+                { label: 'Ofertas activas', valor: stats.ofertas_activas, color: '#F59E0B' },
+                { label: 'KYC pendientes', valor: stats.verificados_pendientes, color: '#DC2626' },
+              ].map((s, i) => (
+                <div key={i} style={{ backgroundColor: '#1A1A18', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: '16px' }}>
+                  <p style={{ fontSize: 28, fontWeight: 800, color: s.color, letterSpacing: '-0.02em', lineHeight: 1 }}>{s.valor || 0}</p>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 4, fontWeight: 500 }}>{s.label}</p>
                 </div>
               ))}
             </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
               {[
-                { label: 'Postulaciones', valor: stats.total_postulaciones, icon: '📨' },
-                { label: 'Contrataciones', valor: stats.total_contrataciones, icon: '🤝' },
-                { label: 'Trabajos completados', valor: stats.trabajos_completados, icon: '✅' },
-                { label: 'Calificación promedio', valor: stats.calificacion_promedio || '—', icon: '⭐' },
-              ].map((stat) => (
-                <div key={stat.label}
-                     className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-                  <p className="text-2xl mb-1">{stat.icon}</p>
-                  <p className="text-2xl font-bold text-gray-800">{stat.valor || 0}</p>
-                  <p className="text-xs text-gray-500">{stat.label}</p>
+                { label: 'Postulaciones', valor: stats.total_postulaciones },
+                { label: 'Contrataciones', valor: stats.total_contrataciones },
+                { label: 'Completados', valor: stats.trabajos_completados },
+                { label: 'Cal. promedio', valor: stats.calificacion_promedio || '—' },
+              ].map((s, i) => (
+                <div key={i} style={{ backgroundColor: '#1A1A18', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: '16px' }}>
+                  <p style={{ fontSize: 28, fontWeight: 800, color: '#F5F4F0', letterSpacing: '-0.02em', lineHeight: 1 }}>{s.valor || 0}</p>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 4, fontWeight: 500 }}>{s.label}</p>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* ── KYC PENDIENTES ── */}
+        {/* ── KYC ── */}
         {vista === 'kyc' && (
-          <div className="space-y-4">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {kycPendientes.length === 0 ? (
-              <div className="bg-white rounded-xl p-8 text-center border border-gray-100">
-                <p className="text-4xl mb-3">✅</p>
-                <p className="text-gray-500">No hay solicitudes de verificación pendientes</p>
+              <div style={{ textAlign: 'center', padding: '64px 24px', backgroundColor: '#1A1A18', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 16 }}>
+                <p style={{ fontSize: 32, marginBottom: 12 }}>✅</p>
+                <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>No hay solicitudes pendientes</p>
               </div>
-            ) : (
-              kycPendientes.map((s) => (
-                <div key={s.id}
-                     className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
-                  <div className="flex justify-between items-start mb-3">
-                    <div>
-                      <h3 className="font-semibold text-gray-800">{s.nombre}</h3>
-                      <p className="text-xs text-gray-400">{s.email} · {s.telefono}</p>
-                      <p className="text-xs text-gray-400">
-                        Cédula: <span className="font-medium text-gray-600">
-                          {s.cedula_numero || 'No ingresada'}
-                        </span>
-                      </p>
-                    </div>
-                    <div className="text-right text-xs text-gray-400">
-                      <p>⭐ {s.calificacion_prom || '0.00'}</p>
-                      <p>{s.total_trabajos || 0} trabajos</p>
-                      <p>{s.ciudad || 'Sin ciudad'}</p>
-                    </div>
+            ) : kycPendientes.map(s => (
+              <div key={s.id} style={{ backgroundColor: '#1A1A18', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 16, padding: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+                  <div>
+                    <h4 style={{ color: '#F5F4F0', marginBottom: 4 }}>{s.nombre}</h4>
+                    <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>{s.email} · {s.telefono}</p>
+                    <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 2 }}>
+                      Cédula: <span style={{ color: '#10B981', fontWeight: 600 }}>{s.cedula_numero || 'No ingresada'}</span>
+                    </p>
                   </div>
-
-                  {/* Fotos de documentos */}
-                  <div className="grid grid-cols-2 gap-3 mb-4">
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1 font-medium">
-                        Foto de cédula
-                      </p>
-                      {s.cedula_foto_url ? (
-                        <img
-                          src={s.cedula_foto_url}
-                          alt="Cédula"
-                          className="w-full h-40 object-cover rounded-lg border border-gray-200 cursor-pointer"
-                          onClick={() => window.open(s.cedula_foto_url, '_blank')}
-                        />
-                      ) : (
-                        <div className="w-full h-40 bg-gray-100 rounded-lg flex items-center justify-center">
-                          <p className="text-gray-400 text-sm">Sin foto</p>
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1 font-medium">
-                        Selfie con cédula
-                      </p>
-                      {s.selfie_url ? (
-                        <img
-                          src={s.selfie_url}
-                          alt="Selfie"
-                          className="w-full h-40 object-cover rounded-lg border border-gray-200 cursor-pointer"
-                          onClick={() => window.open(s.selfie_url, '_blank')}
-                        />
-                      ) : (
-                        <div className="w-full h-40 bg-gray-100 rounded-lg flex items-center justify-center">
-                          <p className="text-gray-400 text-sm">Sin selfie</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Botones de decisión */}
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => handleVerificarKYC(s.id, 'rechazado')}
-                      className="flex-1 py-2 border border-red-200 text-red-500
-                                 hover:bg-red-50 rounded-lg text-sm transition-colors"
-                    >
-                      ✕ Rechazar
-                    </button>
-                    <button
-                      onClick={() => handleVerificarKYC(s.id, 'verificado')}
-                      className="flex-1 py-2 bg-primary-600 hover:bg-primary-700
-                                 text-white rounded-lg text-sm transition-colors"
-                    >
-                      ✓ Verificar identidad
-                    </button>
+                  <div style={{ textAlign: 'right', fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>
+                    <p>⭐ {s.calificacion_prom || '0.00'}</p>
+                    <p>{s.total_trabajos || 0} trabajos</p>
                   </div>
                 </div>
-              ))
-            )}
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                  {[
+                    { label: 'Foto de cédula', url: s.cedula_foto_url },
+                    { label: 'Selfie con cédula', url: s.selfie_url },
+                  ].map((doc, i) => (
+                    <div key={i}>
+                      <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 6, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{doc.label}</p>
+                      {doc.url ? (
+                        <img src={doc.url} alt={doc.label} onClick={() => window.open(doc.url, '_blank')}
+                          style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 10, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.08)' }}
+                        />
+                      ) : (
+                        <div style={{ width: '100%', height: 160, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <p style={{ color: 'rgba(255,255,255,0.2)', fontSize: 13 }}>Sin foto</p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display: 'flex', gap: 10 }}>
+                  <button onClick={() => handleVerificarKYC(s.id, 'rechazado')} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px', borderRadius: 10, backgroundColor: 'rgba(220,38,38,0.12)', color: '#DC2626', border: '1px solid rgba(220,38,38,0.2)', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}>
+                    <IconX /> Rechazar
+                  </button>
+                  <button onClick={() => handleVerificarKYC(s.id, 'verificado')} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px', borderRadius: 10, backgroundColor: '#10B981', color: 'white', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}>
+                    <IconCheck /> Verificar identidad
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
         {/* ── USUARIOS ── */}
         {vista === 'usuarios' && (
-          <div className="space-y-4">
-
-            {/* Filtros */}
-            <div className="bg-white rounded-xl border border-gray-100 p-4 flex flex-wrap gap-3">
-              <input
-                type="text"
-                value={buscar}
-                onChange={(e) => setBuscar(e.target.value)}
-                placeholder="Buscar por nombre o correo..."
-                className="input-base flex-1 min-w-48"
-                autoComplete="off"
-              />
-              <select
-                value={filtroTipo}
-                onChange={(e) => setFiltroTipo(e.target.value)}
-                className="input-base w-40"
-              >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', padding: '16px', backgroundColor: '#1A1A18', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14 }}>
+              <input value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar por nombre o correo..." style={{ ...inputStyle, flex: 1, minWidth: 200, backgroundColor: '#0F1110', color: '#F5F4F0', borderColor: 'rgba(255,255,255,0.1)' }} autoComplete="off" />
+              <select value={filtroTipo} onChange={e => setFiltroTipo(e.target.value)} style={{ ...inputStyle, backgroundColor: '#0F1110', color: '#F5F4F0', borderColor: 'rgba(255,255,255,0.1)' }}>
                 <option value="">Todos los tipos</option>
                 <option value="trabajador">Trabajador</option>
                 <option value="empleador">Empleador</option>
               </select>
-              <select
-                value={filtroVerificado}
-                onChange={(e) => setFiltroVerificado(e.target.value)}
-                className="input-base w-44"
-              >
+              <select value={filtroVerificado} onChange={e => setFiltroVerificado(e.target.value)} style={{ ...inputStyle, backgroundColor: '#0F1110', color: '#F5F4F0', borderColor: 'rgba(255,255,255,0.1)' }}>
                 <option value="">Todos los estados</option>
                 <option value="pendiente">Pendiente</option>
                 <option value="verificado">Verificado</option>
                 <option value="rechazado">Rechazado</option>
               </select>
-              <button
-                onClick={buscarUsuarios}
-                className="px-4 py-2 bg-gray-900 text-white rounded-lg text-sm"
-              >
+              <button onClick={buscarUsuarios} style={{ padding: '9px 16px', borderRadius: 9, backgroundColor: '#10B981', color: 'white', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}>
                 Buscar
               </button>
             </div>
 
-            {/* Tabla */}
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-100">
-                  <tr>
-                    {['Usuario', 'Tipo', 'Verificado', 'Último acceso', 'Estado', 'Acciones'].map((h) => (
-                      <th key={h} className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                        {h}
-                      </th>
+            <div style={{ backgroundColor: '#1A1A18', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, overflow: 'hidden' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ backgroundColor: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                    {['Usuario', 'Tipo', 'Verificado', 'Último acceso', 'Estado', 'Acción'].map(h => (
+                      <th key={h} style={{ padding: '12px 16px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {usuarios.map((u) => (
-                    <tr key={u.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">
-                        <p className="text-sm font-medium text-gray-800">{u.nombre}</p>
-                        <p className="text-xs text-gray-400">{u.email || u.telefono}</p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-xs px-2 py-1 rounded-full ${
-                          u.tipo === 'trabajador'
-                            ? 'bg-primary-100 text-primary-700'
-                            : 'bg-blue-100 text-blue-700'
-                        }`}>
-                          {u.tipo}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-xs px-2 py-1 rounded-full ${
-                          verificadoColor[u.verificado] || 'bg-gray-100 text-gray-600'
-                        }`}>
-                          {u.verificado}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="text-xs text-gray-400">
-                          {u.ultimo_acceso
-                            ? new Date(u.ultimo_acceso).toLocaleDateString('es-CO')
-                            : 'Nunca'}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-xs px-2 py-1 rounded-full ${
-                          u.activo
-                            ? 'bg-green-100 text-green-700'
-                            : 'bg-red-100 text-red-600'
-                        }`}>
-                          {u.activo ? 'Activo' : 'Inactivo'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          onClick={() => handleToggleUsuario(u.id, u.activo)}
-                          className={`text-xs hover:underline ${
-                            u.activo ? 'text-red-500' : 'text-green-600'
-                          }`}
-                        >
-                          {u.activo ? 'Desactivar' : 'Activar'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                <tbody>
+                  {usuarios.map(u => {
+                    const vc = verificadoColor[u.verificado]
+                    return (
+                      <tr key={u.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
+                        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.02)'}
+                        onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                      >
+                        <td style={{ padding: '12px 16px' }}>
+                          <p style={{ fontSize: 13, fontWeight: 600, color: '#F5F4F0' }}>{u.nombre}</p>
+                          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 1 }}>{u.email || u.telefono}</p>
+                        </td>
+                        <td style={{ padding: '12px 16px' }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 9999, backgroundColor: u.tipo === 'trabajador' ? 'rgba(16,185,129,0.15)' : 'rgba(99,102,241,0.15)', color: u.tipo === 'trabajador' ? '#10B981' : '#6366F1' }}>
+                            {u.tipo}
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px 16px' }}>
+                          {vc ? (
+                            <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 9999, backgroundColor: vc.bg, color: vc.color }}>{u.verificado}</span>
+                          ) : (
+                            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>—</span>
+                          )}
+                        </td>
+                        <td style={{ padding: '12px 16px' }}>
+                          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>
+                            {u.ultimo_acceso ? new Date(u.ultimo_acceso).toLocaleDateString('es-CO') : 'Nunca'}
+                          </p>
+                        </td>
+                        <td style={{ padding: '12px 16px' }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 9999, backgroundColor: u.activo ? 'rgba(16,185,129,0.15)' : 'rgba(220,38,38,0.15)', color: u.activo ? '#10B981' : '#DC2626' }}>
+                            {u.activo ? 'Activo' : 'Inactivo'}
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px 16px' }}>
+                          <button onClick={() => handleToggleUsuario(u.id, u.activo)} style={{ fontSize: 12, fontWeight: 600, color: u.activo ? '#DC2626' : '#10B981', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
+                            {u.activo ? 'Desactivar' : 'Activar'}
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
@@ -389,51 +328,46 @@ export default function PanelAdmin() {
 
         {/* ── OFERTAS ── */}
         {vista === 'ofertas' && (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-100">
-                <tr>
-                  {['Oferta', 'Empleador', 'Pago', 'Estado', 'Postulaciones', 'Fecha'].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                      {h}
-                    </th>
+          <div style={{ backgroundColor: '#1A1A18', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, overflow: 'hidden' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ backgroundColor: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                  {['Oferta', 'Empleador', 'Pago', 'Estado', 'Posts.', 'Fecha'].map(h => (
+                    <th key={h} style={{ padding: '12px 16px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
-                {ofertas.map((o) => (
-                  <tr key={o.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3">
-                      <p className="text-sm font-medium text-gray-800">{o.titulo}</p>
-                      <p className="text-xs text-gray-400">{o.ciudad} · {o.categoria}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="text-sm text-gray-600">{o.empleador_nombre}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="text-sm text-gray-600">
-                        ${Number(o.pago_monto).toLocaleString()} / {o.pago_tipo}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-1 rounded-full ${
-                        estadoColor[o.estado] || 'bg-gray-100 text-gray-600'
-                      }`}>
-                        {o.estado}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="text-sm text-center text-gray-600">
-                        {o.total_postulaciones}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="text-xs text-gray-400">
-                        {new Date(o.created_at).toLocaleDateString('es-CO')}
-                      </p>
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {ofertas.map(o => {
+                  const ec = estadoColor[o.estado] || estadoColor.borrador
+                  return (
+                    <tr key={o.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
+                      onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.02)'}
+                      onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                    >
+                      <td style={{ padding: '12px 16px' }}>
+                        <p style={{ fontSize: 13, fontWeight: 600, color: '#F5F4F0' }}>{o.titulo}</p>
+                        <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 1 }}>{o.ciudad} · {o.categoria}</p>
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{o.empleador_nombre}</p>
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <p style={{ fontSize: 13, color: '#10B981', fontWeight: 600 }}>${Number(o.pago_monto).toLocaleString()}</p>
+                        <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>/ {o.pago_tipo}</p>
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 9999, backgroundColor: ec.bg, color: ec.color }}>{o.estado}</span>
+                      </td>
+                      <td style={{ padding: '12px 16px', textAlign: 'center' }}>
+                        <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{o.total_postulaciones}</p>
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>{new Date(o.created_at).toLocaleDateString('es-CO')}</p>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -441,37 +375,35 @@ export default function PanelAdmin() {
 
         {/* ── LOGS ── */}
         {vista === 'logs' && (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-100">
-                <tr>
-                  {['Acción', 'Usuario', 'IP', 'Fecha'].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                      {h}
-                    </th>
+          <div style={{ backgroundColor: '#1A1A18', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, overflow: 'hidden' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ backgroundColor: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                  {['Acción', 'Usuario', 'IP', 'Fecha'].map(h => (
+                    <th key={h} style={{ padding: '12px 16px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
-                {logs.map((l) => (
-                  <tr key={l.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3">
-                      <span className="text-xs bg-gray-100 text-gray-700
-                                       px-2 py-1 rounded-full font-medium">
+              <tbody>
+                {logs.map(l => (
+                  <tr key={l.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
+                    onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.02)'}
+                    onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                  >
+                    <td style={{ padding: '12px 16px' }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6, backgroundColor: 'rgba(16,185,129,0.12)', color: '#10B981', fontFamily: 'monospace' }}>
                         {l.accion}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <p className="text-sm text-gray-600">
-                        {l.usuario_nombre || 'Sistema'}
-                      </p>
-                      <p className="text-xs text-gray-400">{l.usuario_tipo}</p>
+                    <td style={{ padding: '12px 16px' }}>
+                      <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{l.usuario_nombre || 'Sistema'}</p>
+                      <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>{l.usuario_tipo}</p>
                     </td>
-                    <td className="px-4 py-3">
-                      <p className="text-xs text-gray-400">{l.ip_address || '—'}</p>
+                    <td style={{ padding: '12px 16px' }}>
+                      <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', fontFamily: 'monospace' }}>{l.ip_address || '—'}</p>
                     </td>
-                    <td className="px-4 py-3">
-                      <p className="text-xs text-gray-400">
+                    <td style={{ padding: '12px 16px' }}>
+                      <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>
                         {new Date(l.created_at).toLocaleString('es-CO')}
                       </p>
                     </td>
@@ -481,8 +413,9 @@ export default function PanelAdmin() {
             </table>
           </div>
         )}
-
       </div>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   )
 }
