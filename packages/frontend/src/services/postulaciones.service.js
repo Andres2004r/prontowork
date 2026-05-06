@@ -19,3 +19,8 @@ export const responderPostulacion = async (postulacionId, decision) => {
   const response = await api.patch(`/postulaciones/${postulacionId}/responder`, { decision })
   return response.data
 }
+
+export const eliminarPostulacion = async (id) => {
+  const response = await api.delete(`/postulaciones/${id}`)
+  return response.data
+}

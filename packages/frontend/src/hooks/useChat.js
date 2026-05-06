@@ -12,49 +12,80 @@ export function useChat(contratacionId) {
 
     const token = localStorage.getItem('token')
 
-    // Conectar al servidor de Socket.io con el token JWT
     socketRef.current = io('http://localhost:3000', {
-      auth: { token }
+      auth: { token },
+      reconnection: true,
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
     })
 
     socketRef.current.on('connect', () => {
       setConectado(true)
-      // Unirse a la sala del chat de esta contratación
       socketRef.current.emit('unirse_chat', contratacionId)
     })
 
-    // Recibir historial de mensajes al conectarse
     socketRef.current.on('historial_mensajes', (historial) => {
       setMensajes(historial)
     })
 
-    // Recibir nuevo mensaje en tiempo real
+   // Reemplaza por esto
     socketRef.current.on('nuevo_mensaje', (mensaje) => {
-      setMensajes((prev) => [...prev, mensaje])
+      setMensajes(prev => {
+        // Eliminar el mensaje temporal del mismo emisor con mismo contenido
+        const sinTemporales = prev.filter(m =>
+          !(m.temporal &&
+            m.emisor_id === mensaje.emisor_id &&
+            m.contenido === mensaje.contenido)
+        )
+        // Evitar duplicados reales
+        const yaExiste = sinTemporales.some(m => m.id === mensaje.id)
+        if (yaExiste) return sinTemporales
+        return [...sinTemporales, mensaje]
+      })
     })
 
     socketRef.current.on('error_chat', (msg) => {
       setError(msg)
+      console.error('Error chat:', msg)
     })
 
     socketRef.current.on('disconnect', () => {
       setConectado(false)
     })
 
-    // Limpiar la conexión al salir del chat
+    socketRef.current.on('reconnect', () => {
+      setConectado(true)
+      socketRef.current.emit('unirse_chat', contratacionId)
+    })
+
     return () => {
-      socketRef.current.disconnect()
+      if (socketRef.current) {
+        socketRef.current.disconnect()
+        socketRef.current = null
+      }
     }
   }, [contratacionId])
 
-  // Función para enviar un mensaje
-  const enviarMensaje = (contenido, receptorId) => {
+  const enviarMensaje = (contenido, receptorId, usuarioActual) => {
     if (!socketRef.current || !contenido.trim()) return
+
+    // Agregar mensaje optimisticamente para que el remitente lo vea inmediatamente
+    const mensajeTemporal = {
+      id: `temp_${Date.now()}`,
+      contenido: contenido.trim(),
+      emisor_id: usuarioActual.id,
+      emisor_nombre: usuarioActual.nombre,
+      created_at: new Date().toISOString(),
+      tipo: 'texto',
+      temporal: true,
+    }
+
+    setMensajes(prev => [...prev, mensajeTemporal])
 
     socketRef.current.emit('enviar_mensaje', {
       contratacionId,
-      contenido,
-      receptorId
+      contenido: contenido.trim(),
+      receptorId,
     })
   }
 

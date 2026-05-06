@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDarkMode } from '../../hooks/useDarkMode'
-import { misPostulaciones } from '../../services/postulaciones.service'
+import { misPostulaciones, eliminarPostulacion } from '../../services/postulaciones.service'
 import ChatWindow from '../../components/chat/ChatWindow'
 
 const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="0"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
@@ -24,6 +24,14 @@ export default function MisPostulaciones() {
   const [postulaciones, setPostulaciones] = useState([])
   const [cargando, setCargando] = useState(true)
   const [chatActivo, setChatActivo] = useState(null)
+  const handleEliminar = async (postulacionId) => {
+  try {
+    await eliminarPostulacion(postulacionId)
+    setPostulaciones(prev => prev.filter(p => p.id !== postulacionId))
+  } catch (error) {
+    console.error('Error eliminando postulación:', error)
+  }
+}
   const [filtro, setFiltro] = useState('todas')
 
   useEffect(() => {
@@ -154,6 +162,21 @@ export default function MisPostulaciones() {
                       📍 {p.ciudad}
                     </span>
                   </div>
+
+                {p.estado === 'rechazada' && (
+                    <button
+                      onClick={() => handleEliminar(p.id)}
+                      style={{
+                        padding: '8px 14px', borderRadius: 9,
+                        backgroundColor: 'hsl(var(--error-muted))',
+                        color: 'hsl(var(--error))',
+                        border: 'none', cursor: 'pointer',
+                        fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
+                      }}
+                    >
+                      Eliminar postulación
+                    </button>
+                  )}
 
                   {p.estado === 'aceptada' && p.contratacion_id && (
                     <button

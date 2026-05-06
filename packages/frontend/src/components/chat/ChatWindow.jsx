@@ -2,132 +2,238 @@ import { useState, useEffect, useRef } from 'react'
 import { useChat } from '../../hooks/useChat'
 import { useAuth } from '../../context/useAuth'
 
+const IconSend = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" />
+  </svg>
+)
+
+const IconX = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+  </svg>
+)
+
+const IconUser = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
+  </svg>
+)
+
+const formatearHora = (fecha) => {
+  try {
+    return new Date(fecha).toLocaleTimeString('es-CO', {
+      hour: '2-digit', minute: '2-digit'
+    })
+  } catch {
+    return ''
+  }
+}
+
 export default function ChatWindow({ contratacionId, receptorId, receptorNombre, onCerrar }) {
   const { usuario } = useAuth()
   const { mensajes, conectado, enviarMensaje } = useChat(contratacionId)
   const [texto, setTexto] = useState('')
   const mensajesEndRef = useRef(null)
+  const textareaRef = useRef(null)
 
-  // Scroll automático al último mensaje
   useEffect(() => {
     mensajesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [mensajes])
 
   const handleEnviar = () => {
     if (!texto.trim()) return
-    enviarMensaje(texto, receptorId)
+    enviarMensaje(texto, receptorId, usuario)
     setTexto('')
+    textareaRef.current?.focus()
   }
 
-  const handleKeyPress = (e) => {
-    // Enviar con Enter, nueva línea con Shift+Enter
+  const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       handleEnviar()
     }
   }
 
-  const formatearHora = (fecha) => {
-    return new Date(fecha).toLocaleTimeString('es-CO', {
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-lg flex flex-col"
-           style={{ height: '70vh' }}>
-
-        {/* Header del chat */}
-        <div className="flex items-center gap-3 p-4 border-b border-gray-100">
-          <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center">
-            <span className="text-lg">👤</span>
+    <div
+      style={{
+        position: 'fixed', inset: 0, zIndex: 9999,
+        backgroundColor: 'rgba(0,0,0,0.6)',
+        display: 'flex', alignItems: 'flex-end',
+        justifyContent: 'center', padding: 16,
+      }}
+      onClick={e => e.target === e.currentTarget && onCerrar()}
+    >
+      <div
+        style={{
+          width: '100%', maxWidth: 520,
+          height: '70vh', maxHeight: 600,
+          backgroundColor: 'hsl(var(--surface))',
+          borderRadius: 20,
+          display: 'flex', flexDirection: 'column',
+          boxShadow: 'var(--shadow-xl)',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Header */}
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 12,
+          padding: '14px 16px',
+          borderBottom: '1px solid hsl(var(--border))',
+          backgroundColor: 'hsl(var(--surface))',
+          flexShrink: 0,
+        }}>
+          <div style={{
+            width: 38, height: 38, borderRadius: '50%',
+            backgroundColor: 'hsl(var(--primary-muted))',
+            color: 'hsl(var(--primary))',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            flexShrink: 0,
+          }}>
+            <IconUser />
           </div>
-          <div className="flex-1">
-            <h3 className="font-semibold text-gray-800">{receptorNombre}</h3>
-            <p className={`text-xs ${conectado ? 'text-green-500' : 'text-gray-400'}`}>
-              {conectado ? '● En línea' : '○ Conectando...'}
+
+          <div style={{ flex: 1 }}>
+            <p style={{ fontWeight: 600, fontSize: 15, color: 'hsl(var(--text-primary))' }}>
+              {receptorNombre}
+            </p>
+            <p style={{
+              fontSize: 12, fontWeight: 500,
+              color: conectado ? 'hsl(var(--success))' : 'hsl(var(--text-tertiary))',
+            }}>
+              {conectado ? '● Conectado' : '○ Conectando...'}
             </p>
           </div>
+
           <button
             onClick={onCerrar}
-            className="text-gray-400 hover:text-gray-600 text-xl"
+            style={{
+              width: 32, height: 32, borderRadius: 8,
+              backgroundColor: 'hsl(var(--surface-muted))',
+              border: 'none', cursor: 'pointer',
+              color: 'hsl(var(--text-secondary))',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
           >
-            ✕
+            <IconX />
           </button>
         </div>
 
-        {/* Área de mensajes */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {mensajes.length === 0 && (
-            <div className="text-center py-8">
-              <p className="text-4xl mb-2">💬</p>
-              <p className="text-gray-400 text-sm">
+        {/* Mensajes */}
+        <div style={{
+          flex: 1, overflowY: 'auto',
+          padding: '16px',
+          display: 'flex', flexDirection: 'column', gap: 8,
+        }}>
+          {mensajes.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '40px 0' }}>
+              <p style={{ fontSize: 13, color: 'hsl(var(--text-tertiary))' }}>
                 Inicia la conversación con {receptorNombre}
               </p>
             </div>
-          )}
-
-          {mensajes.map((msg) => {
-            const esMio = msg.emisor_id === usuario.id
-
-            return (
-              <div
-                key={msg.id}
-                className={`flex ${esMio ? 'justify-end' : 'justify-start'}`}
-              >
-                <div className={`max-w-xs lg:max-w-md ${
-                  esMio
-                    ? 'bg-primary-600 text-white rounded-2xl rounded-tr-sm'
-                    : 'bg-gray-100 text-gray-800 rounded-2xl rounded-tl-sm'
-                } px-4 py-2`}>
-                  <p className="text-sm">{msg.contenido}</p>
-                  <p className={`text-xs mt-1 ${
-                    esMio ? 'text-primary-200' : 'text-gray-400'
-                  } text-right`}>
-                    {formatearHora(msg.created_at)}
-                  </p>
+          ) : (
+            mensajes.map((msg) => {
+              const esMio = msg.emisor_id === usuario?.id
+              return (
+                <div
+                  key={msg.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: esMio ? 'flex-end' : 'flex-start',
+                  }}
+                >
+                  <div style={{
+                    maxWidth: '75%',
+                    padding: '10px 14px',
+                    borderRadius: esMio ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                    backgroundColor: esMio
+                      ? 'hsl(var(--primary))'
+                      : 'hsl(var(--surface-muted))',
+                    opacity: msg.temporal ? 0.75 : 1,
+                  }}>
+                    <p style={{
+                      fontSize: 14, lineHeight: 1.5,
+                      color: esMio ? 'white' : 'hsl(var(--text-primary))',
+                      wordBreak: 'break-word',
+                    }}>
+                      {msg.contenido}
+                    </p>
+                    <p style={{
+                      fontSize: 11, marginTop: 4, textAlign: 'right',
+                      color: esMio ? 'rgba(255,255,255,0.65)' : 'hsl(var(--text-tertiary))',
+                    }}>
+                      {formatearHora(msg.created_at)}
+                      {msg.temporal && ' · enviando...'}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            )
-          })}
-
-          {/* Referencia para el scroll automático */}
+              )
+            })
+          )}
           <div ref={mensajesEndRef} />
         </div>
 
-        {/* Input de mensaje */}
-        <div className="p-4 border-t border-gray-100">
-          <div className="flex gap-2 items-end">
+        {/* Input */}
+        <div style={{
+          padding: '12px 16px',
+          borderTop: '1px solid hsl(var(--border))',
+          backgroundColor: 'hsl(var(--surface))',
+          flexShrink: 0,
+        }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
             <textarea
+              ref={textareaRef}
               value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              onKeyPress={handleKeyPress}
+              onChange={e => setTexto(e.target.value)}
+              onKeyDown={handleKeyDown}
               placeholder="Escribe un mensaje..."
-              className="flex-1 resize-none border border-gray-200 rounded-xl px-4 py-2
-                         text-sm focus:outline-none focus:ring-2 focus:ring-primary-500
-                         max-h-24"
               rows={1}
               autoComplete="off"
+              style={{
+                flex: 1, resize: 'none',
+                padding: '10px 14px', fontSize: 14,
+                fontFamily: 'inherit',
+                border: '1.5px solid hsl(var(--border))',
+                borderRadius: 12,
+                backgroundColor: 'hsl(var(--surface))',
+                color: 'hsl(var(--text-primary))',
+                outline: 'none', maxHeight: 96,
+                transition: 'border-color 200ms ease',
+              }}
+              onFocus={e => e.target.style.borderColor = 'hsl(var(--primary))'}
+              onBlur={e => e.target.style.borderColor = 'hsl(var(--border))'}
             />
             <button
               onClick={handleEnviar}
               disabled={!texto.trim() || !conectado}
-              className="bg-primary-600 hover:bg-primary-700 disabled:opacity-50
-                         text-white rounded-xl p-2 transition-colors flex-shrink-0"
+              style={{
+                width: 44, height: 44, borderRadius: 12, flexShrink: 0,
+                backgroundColor: texto.trim() && conectado
+                  ? 'hsl(var(--primary))'
+                  : 'hsl(var(--border))',
+                color: texto.trim() && conectado ? 'white' : 'hsl(var(--text-tertiary))',
+                border: 'none',
+                cursor: texto.trim() && conectado ? 'pointer' : 'not-allowed',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 200ms ease',
+              }}
+              onMouseEnter={e => {
+                if (texto.trim() && conectado)
+                  e.currentTarget.style.backgroundColor = 'hsl(var(--primary-hover))'
+              }}
+              onMouseLeave={e => {
+                if (texto.trim() && conectado)
+                  e.currentTarget.style.backgroundColor = 'hsl(var(--primary))'
+              }}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                   fill="currentColor" className="w-5 h-5">
-                <path d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" />
-              </svg>
+              <IconSend />
             </button>
           </div>
-          <p className="text-xs text-gray-400 mt-1">
+          <p style={{ fontSize: 11, color: 'hsl(var(--text-tertiary))', marginTop: 6 }}>
             Enter para enviar · Shift+Enter para nueva línea
           </p>
         </div>
-
       </div>
     </div>
   )
