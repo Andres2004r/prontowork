@@ -31,3 +31,8 @@ export const actualizarPerfil = async (datos) => {
   const response = await api.put('/usuarios/perfil', datos)
   return response.data
 }
+
+export const obtenerPerfilPublico = async (usuarioId) => {
+  const response = await api.get(`/usuarios/${usuarioId}/perfil-publico`)
+  return response.data
+}

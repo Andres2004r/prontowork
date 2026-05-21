@@ -7,9 +7,11 @@ import { buscarOfertas } from '../../services/ofertas.service'
 import { postularse } from '../../services/postulaciones.service'
 import MapaOfertas from '../../components/mapa/MapaOfertas'
 import PanelNotificaciones from '../../components/common/PanelNotificaciones'
+import Logo from '../../components/common/Logo'
+import PerfilPublicoModal from '../../components/common/PerfilPublicoModal'
 
 // SVG Icons
-const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="0"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+//const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="0"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
 const IconSun = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
 const IconMoon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
 const IconMap = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
@@ -97,7 +99,7 @@ function PostularseBoton({ oferta, onExito }) {
 }
 
 // ── OFERTA CARD ──
-function OfertaCard({ oferta, onClick }) {
+function OfertaCard({ oferta, onClick, onVerEmpleador }) {
   const categoriaColor = {
     limpieza: '#0EA5E9', construccion: '#F59E0B',
     domicilios: '#8B5CF6', cuidado: '#EC4899',
@@ -105,7 +107,7 @@ function OfertaCard({ oferta, onClick }) {
     tecnologia: '#6366F1', educacion: '#22C55E', otro: '#78716C'
   }
   const color = categoriaColor[oferta.categoria] || '#78716C'
-
+ 
   return (
     <div
       onClick={() => onClick(oferta)}
@@ -177,6 +179,14 @@ function OfertaCard({ oferta, onClick }) {
             / {oferta.pago_tipo}
           </span>
         </div>
+        {oferta.empleador_nombre && (
+         <button
+              onClick={e => { e.stopPropagation(); onVerEmpleador?.(oferta.empleador_id) }}
+              style={{ fontSize: 12, color: 'hsl(var(--primary))', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', padding: 0 }}
+            >
+              {oferta.empleador_nombre}
+            </button>
+          )}
         <span style={{ fontSize: 12, color: 'hsl(var(--text-secondary))' }}>
           {oferta.ciudad}
         </span>
@@ -216,6 +226,7 @@ export default function DashboardTrabajador() {
   const [filtroCategoria, setFiltroCategoria] = useState('todas')
   const [filtroRadio, setFiltroRadio] = useState(5000)
   const [vista, setVista] = useState('mapa')
+  const [perfilEmpleador, setPerfilEmpleador] = useState(null)
 
   const cargarOfertas = async () => {
     if (!ubicacion) return
@@ -283,16 +294,7 @@ export default function DashboardTrabajador() {
         }}>
           {/* Logo */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <div style={{
-              width: 30, height: 30, borderRadius: 8,
-              backgroundColor: 'hsl(var(--primary))',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <IconZap />
-            </div>
-            <span style={{ fontWeight: 700, fontSize: 16, color: 'hsl(var(--text-primary))', letterSpacing: '-0.02em' }}>
-              Pronto<span style={{ color: 'hsl(var(--primary))' }}>Work</span>
-            </span>
+          <Logo size="md" />
           </div>
 
           <div style={{ flex: 1 }} />
@@ -517,13 +519,14 @@ export default function DashboardTrabajador() {
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
-                {ofertas.map(oferta => (
-                  <OfertaCard
-                    key={oferta.id}
-                    oferta={oferta}
-                    onClick={setOfertaSeleccionada}
-                  />
-                ))}
+               {ofertas.map(oferta => (
+                <OfertaCard
+                  key={oferta.id}
+                  oferta={oferta}
+                  onClick={setOfertaSeleccionada}
+                  onVerEmpleador={setPerfilEmpleador}
+                />
+              ))}
               </div>
             )}
           </div>
@@ -576,7 +579,11 @@ export default function DashboardTrabajador() {
                 { label: 'Pago', value: `$${Number(ofertaSeleccionada.pago_monto).toLocaleString('es-CO')} / ${ofertaSeleccionada.pago_tipo}`, color: 'hsl(var(--primary))' },
                 { label: 'Duración', value: ofertaSeleccionada.duracion_horas ? `${ofertaSeleccionada.duracion_horas} horas` : 'Flexible' },
                 { label: 'Distancia', value: `${ofertaSeleccionada.distancia_km} km` },
-                { label: 'Empleador', value: ofertaSeleccionada.empleador_nombre },
+                {
+                  label: 'Empleador',
+                  value: ofertaSeleccionada.empleador_nombre,
+                  onClick: () => setPerfilEmpleador(ofertaSeleccionada.empleador_id)
+                },
               ].map((item, i) => (
                 <div key={i} style={{
                   backgroundColor: 'hsl(var(--surface-muted))',
@@ -586,7 +593,14 @@ export default function DashboardTrabajador() {
                     {item.label}
                   </p>
                   <p style={{ fontSize: 14, fontWeight: 600, color: item.color || 'hsl(var(--text-primary))' }}>
-                    {item.value}
+                    {item.onClick ? (
+                    <button
+                      onClick={item.onClick}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 14, fontWeight: 600, color: 'hsl(var(--primary))', fontFamily: 'inherit', textDecoration: 'underline' }}
+                    >
+                      {item.value}
+                    </button>
+                  ) : item.value}
                   </p>
                 </div>
               ))}
@@ -600,7 +614,14 @@ export default function DashboardTrabajador() {
         </div>
       )}
 
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+   <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+
+      {perfilEmpleador && (
+        <PerfilPublicoModal
+          usuarioId={perfilEmpleador}
+          onCerrar={() => setPerfilEmpleador(null)}
+        />
+      )}
     </div>
   )
 }

@@ -70,6 +70,7 @@ async function buscarOfertas({ latitud, longitud, radio = 5000, categoria }) {
       o.personas_requeridas,
       o.estado,
       u.nombre AS empleador_nombre,
+      u.id AS empleador_id,
       pe.calificacion_prom AS empleador_calificacion,
       ROUND(
         CAST(

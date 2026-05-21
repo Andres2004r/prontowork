@@ -17,6 +17,7 @@ const IconClock = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="no
 const IconTrendingUp = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
 const IconHeart = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
 import { useDarkMode } from '../hooks/useDarkMode'
+import Logo from '../components/common/Logo'
 
 // ── NAVBAR DE LANDING ──
 function LandingNav({ dark, toggleDark }) {
@@ -47,31 +48,25 @@ function LandingNav({ dark, toggleDark }) {
 
           {/* Logo */}
           <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate('/')}>
-            <div
-              className="w-8 h-8 rounded-[9px] flex items-center justify-center"
-              style={{ backgroundColor: 'hsl(var(--primary))' }}
-            >
-             <IconZap size={16} />
-            </div>
-            <span
-              className="font-bold text-lg"
-              style={{ color: 'hsl(var(--text-primary))', letterSpacing: '-0.02em' }}
-            >
-              Pronto<span style={{ color: 'hsl(var(--primary))' }}>Work</span>
-            </span>
+           <Logo size="md" />
           </div>
 
           {/* Links desktop */}
           <div className="hidden md:flex items-center gap-6">
-            {['Cómo funciona', 'Para trabajadores', 'Para empresas'].map((link) => (
-              <button
-                key={link}
-                className="text-sm font-medium transition-pw hover:opacity-70"
-                style={{ color: 'hsl(var(--text-secondary))' }}
-              >
-                {link}
-              </button>
-            ))}
+            {[
+                { label: 'Cómo funciona', id: 'como-funciona' },
+                { label: 'Para trabajadores', id: 'beneficios' },
+                { label: 'Para empresas', id: 'beneficios' },
+              ].map((link) => (
+                <button
+                  key={link.label}
+                  onClick={() => document.getElementById(link.id)?.scrollIntoView({ behavior: 'smooth' })}
+                  className="text-sm font-medium transition-pw hover:opacity-70"
+                  style={{ color: 'hsl(var(--text-secondary))' }}
+                >
+                  {link.label}
+                </button>
+              ))}
           </div>
 
           {/* Actions */}
@@ -317,8 +312,7 @@ function ComoFunciona() {
   ]
 
   return (
-    <section style={{ padding: '80px 0', backgroundColor: 'hsl(var(--surface-muted))' }}>
-      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 24px' }}>
+     <section id="como-funciona" style={{ padding: '80px 0', backgroundColor: 'hsl(var(--surface-muted))' }}>      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 24px' }}>
 
         <div className="text-center mb-12">
           <p
@@ -430,8 +424,7 @@ function Beneficios() {
   ]
 
   return (
-    <section style={{ padding: '80px 0' }}>
-      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 24px' }}>
+    <section id="beneficios" style={{ padding: '80px 0' }}>      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 24px' }}>
 
         <div className="text-center mb-12">
           <p
@@ -465,7 +458,7 @@ function Beneficios() {
                 border: '1px solid rgba(255,255,255,0.15)',
               }}
             >
-              👷 Para trabajadores
+              Para trabajadores
             </div>
 
             <h3 className="mb-2" style={{ color: 'white' }}>
@@ -525,7 +518,7 @@ function Beneficios() {
                 border: '1px solid hsl(var(--primary) / 0.2)',
               }}
             >
-              🏢 Para empleadores
+              Para empleadores
             </div>
 
             <h3 className="mb-2" style={{ color: 'hsl(var(--text-primary))' }}>
@@ -782,6 +775,7 @@ function CTAFinal() {
 
 // ── FOOTER ──
 function Footer() {
+  const navigate = useNavigate()
   return (
     <footer
       style={{
@@ -794,28 +788,27 @@ function Footer() {
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
 
           <div className="flex items-center gap-2">
-            <div
-              className="w-6 h-6 rounded-[7px] flex items-center justify-center"
-              style={{ backgroundColor: 'hsl(var(--primary))' }}
-            >
-              <IconZap size={12} fill="white" color="white" />
-            </div>
-            <span
-              className="font-bold text-sm"
-              style={{ color: 'hsl(var(--text-primary))', letterSpacing: '-0.02em' }}
-            >
-              Pronto<span style={{ color: 'hsl(var(--primary))' }}>Work</span>
-            </span>
+            <Logo size="md" />
           </div>
 
           <div className="flex flex-wrap justify-center gap-6">
-            {['Privacidad', 'Términos', 'Contacto', 'Ley 1581'].map((link) => (
+           {[
+              { label: 'Privacidad', ruta: '/privacidad' },
+              { label: 'Términos', id: 'como-funciona' },
+              { label: 'Contacto', href: 'mailto:contacto@prontowork.co' },
+              { label: 'Ley 1581', ruta: '/privacidad' },
+            ].map((link) => (
               <button
-                key={link}
+                key={link.label}
+                onClick={() => {
+                  if (link.ruta) navigate(link.ruta)
+                  else if (link.href) window.open(link.href)
+                  else if (link.id) document.getElementById(link.id)?.scrollIntoView({ behavior: 'smooth' })
+                }}
                 className="text-xs font-medium transition-pw hover:opacity-70"
                 style={{ color: 'hsl(var(--text-tertiary))' }}
               >
-                {link}
+                {link.label}
               </button>
             ))}
           </div>

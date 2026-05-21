@@ -3,8 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useDarkMode } from '../../hooks/useDarkMode'
 import { candidatosOferta, responderPostulacion } from '../../services/postulaciones.service'
 import ChatWindow from '../../components/chat/ChatWindow'
+import Logo from '../../components/common/Logo'  
+import PerfilPublicoModal from '../../components/common/PerfilPublicoModal'
 
-const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="0"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+//const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="0"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
 const IconSun = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
 const IconMoon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
 const IconChevronLeft = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -31,6 +33,7 @@ export default function Candidatos() {
   const [chatActivo, setChatActivo] = useState(null)
   const [procesando, setProcesando] = useState(null)
   const [filtro, setFiltro] = useState('todos')
+  const [perfilTrabajador, setPerfilTrabajador] = useState(null)
 
   useEffect(() => {
     const cargar = async () => {
@@ -84,10 +87,7 @@ export default function Candidatos() {
             <IconChevronLeft /> Volver
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ width: 28, height: 28, borderRadius: 7, backgroundColor: 'hsl(var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconZap /></div>
-            <span style={{ fontWeight: 700, fontSize: 15, color: 'hsl(var(--text-primary))', letterSpacing: '-0.02em' }}>
-              Pronto<span style={{ color: 'hsl(var(--primary))' }}>Work</span>
-            </span>
+            <Logo size="md" />
           </div>
           <div style={{ flex: 1 }} />
           <button onClick={() => setDark(!dark)} style={{ padding: 8, borderRadius: 8, backgroundColor: 'transparent', border: 'none', cursor: 'pointer', color: 'hsl(var(--text-secondary))' }}>
@@ -185,9 +185,14 @@ export default function Candidatos() {
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-                        <h4 style={{ color: 'hsl(var(--text-primary))', fontSize: 15, margin: 0 }}>
+                        <button
+                        onClick={() => setPerfilTrabajador(c.trabajador_id)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', fontFamily: 'inherit' }}
+                      >
+                        <h4 style={{ color: 'hsl(var(--primary))', fontSize: 15, margin: 0, textDecoration: 'underline' }}>
                           {c.trabajador_nombre}
                         </h4>
+                      </button>
                         <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 9999, backgroundColor: ec.bg, color: ec.color }}>
                           {ec.label}
                         </span>
@@ -211,6 +216,12 @@ export default function Candidatos() {
                         )}
                       </div>
                     </div>
+                    {perfilTrabajador && (
+                      <PerfilPublicoModal
+                        usuarioId={perfilTrabajador}
+                        onCerrar={() => setPerfilTrabajador(null)}
+                      />
+                    )}
                   </div>
 
                   {/* Habilidades */}
