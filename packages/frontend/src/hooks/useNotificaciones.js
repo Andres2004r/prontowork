@@ -26,7 +26,7 @@ export function useNotificaciones() {
       cargarNotificaciones()
     }, 0)
 
-    const socketInstance = io('http://localhost:3000', {
+    const socketInstance = io(import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000', {
       auth: { token }
     })
 

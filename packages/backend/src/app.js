@@ -96,15 +96,19 @@ const start = async () => {
     console.log(` Servidor corriendo en http://localhost:${process.env.PORT}`)
 
     const io = new Server(fastify.server, {
-      cors: {
-      origin: [
-        'http://localhost:5173',
-        'https://prontowork-lime.vercel.app',
-        process.env.FRONTEND_URL
-      ].filter(Boolean),        methods: ['GET', 'POST'],
-        credentials: true
-      }
-    })
+  cors: {
+    origin: [
+      'http://localhost:5173',
+      'https://prontowork-lime.vercel.app',
+      process.env.FRONTEND_URL
+    ].filter(Boolean),
+    methods: ['GET', 'POST'],
+    credentials: true
+  },
+  transports: ['websocket', 'polling'],
+  pingTimeout: 60000,
+  pingInterval: 25000,
+})
 
     iniciarChat(io)
     const { setIO } = require('./modules/postulaciones/postulaciones.service')

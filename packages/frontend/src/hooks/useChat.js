@@ -12,7 +12,7 @@ export function useChat(contratacionId) {
 
     const token = localStorage.getItem('token')
 
-    socketRef.current = io('http://localhost:3000', {
+    socketRef.current = io(import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000', {
       auth: { token },
       reconnection: true,
       reconnectionAttempts: 5,
