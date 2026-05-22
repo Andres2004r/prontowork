@@ -3,7 +3,7 @@ import axios from 'axios'
 // Creamos una instancia de axios con la URL base del backend
 // Así no tenemos que escribir http://localhost:3000 en cada petición
 const api = axios.create({
-  baseURL: 'http://localhost:3000/api',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
   headers: {
     'Content-Type': 'application/json'
   }
