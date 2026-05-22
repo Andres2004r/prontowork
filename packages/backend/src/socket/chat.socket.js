@@ -131,7 +131,7 @@ function iniciarChat(io) {
         }
 
       } catch (error) {
-        console.error('Error enviando mensaje:', error.message)
+        console.error('Error enviando mensaje:', error.message, error.stack)
         socket.emit('error_chat', 'Error al enviar el mensaje')
       }
     })
