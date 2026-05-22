@@ -9,33 +9,30 @@ async function crearOferta(empleadorId, datos) {
     titulo, descripcion, categoria,
     pago_monto, pago_tipo,
     latitud, longitud, direccion, ciudad,
-    fecha_inicio, duracion_horas, personas_requeridas
+    duracion_horas, personas_requeridas
   } = datos
 
-  // ST_MakePoint crea un punto geográfico a partir de
-  // longitud y latitud. El orden es SIEMPRE longitud primero.
-  // ::GEOGRAPHY convierte el punto al tipo que usa PostGIS
   const resultado = await pool.query(
     `INSERT INTO ofertas_trabajo (
       empleador_id, titulo, descripcion, categoria,
       pago_monto, pago_tipo,
-      ubicacion, direccion, ciudad,
-      fecha_inicio, duracion_horas, personas_requeridas,
-      estado, publicada_at
+      latitud, longitud, direccion, ciudad,
+      duracion_horas, personas_requeridas,
+      estado
     ) VALUES (
       $1, $2, $3, $4,
       $5, $6,
-      ST_MakePoint($7, $8)::GEOGRAPHY, $9, $10,
-      $11, $12, $13,
-      'publicada', NOW()
+      $7, $8, $9, $10,
+      $11, $12,
+      'publicada'
     )
     RETURNING id, titulo, categoria, estado, pago_monto,
               pago_tipo, ciudad, created_at`,
     [
       empleadorId, titulo, descripcion, categoria,
       pago_monto, pago_tipo,
-      longitud, latitud, direccion, ciudad,
-      fecha_inicio, duracion_horas, personas_requeridas || 1
+      latitud, longitud, direccion, ciudad,
+      duracion_horas, personas_requeridas || 1
     ]
   )
 
@@ -47,11 +44,21 @@ async function crearOferta(empleadorId, datos) {
 // ─────────────────────────────────────────
 
 async function buscarOfertas({ latitud, longitud, radio = 5000, categoria }) {
-  const params = [latitud, longitud, radio]
-  let filtroCategoria = ''
+  // Convertir radio de metros a grados aproximados (1 grado ≈ 111km)
+  const radioGrados = radio / 111000
 
+  const params = [
+    latitud - radioGrados,
+    latitud + radioGrados,
+    longitud - radioGrados,
+    longitud + radioGrados,
+    latitud,
+    longitud,
+  ]
+
+  let filtroCategoria = ''
   if (categoria && categoria !== 'todas') {
-    filtroCategoria = `AND o.categoria = $4`
+    filtroCategoria = `AND o.categoria = $7`
     params.push(categoria)
   }
 
@@ -65,34 +72,36 @@ async function buscarOfertas({ latitud, longitud, radio = 5000, categoria }) {
       o.pago_tipo,
       o.direccion,
       o.ciudad,
-      o.fecha_inicio,
       o.duracion_horas,
       o.personas_requeridas,
       o.estado,
+      o.latitud,
+      o.longitud,
       u.nombre AS empleador_nombre,
       u.id AS empleador_id,
       pe.calificacion_prom AS empleador_calificacion,
       ROUND(
         CAST(
-          ST_Distance(
-            o.ubicacion,
-            ST_MakePoint($2, $1)::GEOGRAPHY
-          ) / 1000 AS NUMERIC
+          6371 * acos(
+            cos(radians($5)) * cos(radians(o.latitud)) *
+            cos(radians(o.longitud) - radians($6)) +
+            sin(radians($5)) * sin(radians(o.latitud))
+          ) AS NUMERIC
         ), 1
       ) AS distancia_km,
-      ST_Y(o.ubicacion::GEOMETRY) AS latitud,
-      ST_X(o.ubicacion::GEOMETRY) AS longitud
+      COUNT(p.id) AS total_postulaciones
     FROM ofertas_trabajo o
     JOIN usuarios u ON u.id = o.empleador_id
     LEFT JOIN perfiles_empleador pe ON pe.usuario_id = o.empleador_id
+    LEFT JOIN postulaciones p ON p.oferta_id = o.id
     WHERE
       o.estado = 'publicada'
-      AND ST_DWithin(
-        o.ubicacion,
-        ST_MakePoint($2, $1)::GEOGRAPHY,
-        $3
-      )
+      AND o.latitud IS NOT NULL
+      AND o.longitud IS NOT NULL
+      AND o.latitud BETWEEN $1 AND $2
+      AND o.longitud BETWEEN $3 AND $4
       ${filtroCategoria}
+    GROUP BY o.id, u.nombre, u.id, pe.calificacion_prom
     ORDER BY distancia_km ASC
     LIMIT 50
   `
@@ -202,7 +211,6 @@ async function editarOferta(ofertaId, empleadorId, datos) {
     duracion_horas, personas_requeridas
   } = datos
 
-  // Si vienen coordenadas actualizamos la ubicación, si no la dejamos igual
   const tieneUbicacion = latitud != null && longitud != null
 
   let consulta
@@ -216,7 +224,8 @@ async function editarOferta(ofertaId, empleadorId, datos) {
         categoria           = COALESCE($3::categoria_trabajo, categoria),
         pago_monto          = COALESCE($4, pago_monto),
         pago_tipo           = COALESCE($5, pago_tipo),
-        ubicacion           = ST_MakePoint($6::float, $7::float)::GEOGRAPHY,
+        latitud             = $6::decimal,
+        longitud            = $7::decimal,
         direccion           = COALESCE($8, direccion),
         ciudad              = COALESCE($9, ciudad),
         duracion_horas      = COALESCE($10::smallint, duracion_horas),
@@ -227,7 +236,7 @@ async function editarOferta(ofertaId, empleadorId, datos) {
     params = [
       titulo, descripcion, categoria,
       pago_monto, pago_tipo,
-      longitud, latitud,
+      latitud, longitud,
       direccion, ciudad,
       duracion_horas, personas_requeridas,
       ofertaId, empleadorId
@@ -302,7 +311,7 @@ async function eliminarOferta(ofertaId, empleadorId) {
 async function duplicarOferta(ofertaId, empleadorId) {
   const oferta = await pool.query(
     `SELECT titulo, descripcion, categoria, pago_monto, pago_tipo,
-            ubicacion, direccion, ciudad, duracion_horas, personas_requeridas
+            latitud, longitud, direccion, ciudad, duracion_horas, personas_requeridas
      FROM ofertas_trabajo
      WHERE id = $1 AND empleador_id = $2`,
     [ofertaId, empleadorId]
@@ -312,19 +321,17 @@ async function duplicarOferta(ofertaId, empleadorId) {
     throw new Error('Oferta no encontrada o no tienes permiso')
   }
 
-  const o = oferta.rows[0]
-
   const resultado = await pool.query(
     `INSERT INTO ofertas_trabajo (
       empleador_id, titulo, descripcion, categoria,
-      pago_monto, pago_tipo, ubicacion, direccion, ciudad,
+      pago_monto, pago_tipo, latitud, longitud, direccion, ciudad,
       duracion_horas, personas_requeridas, estado
     )
     SELECT
       $1,
       CONCAT(titulo, ' (copia)'),
       descripcion, categoria,
-      pago_monto, pago_tipo, ubicacion, direccion, ciudad,
+      pago_monto, pago_tipo, latitud, longitud, direccion, ciudad,
       duracion_horas, personas_requeridas,
       'borrador'
     FROM ofertas_trabajo
