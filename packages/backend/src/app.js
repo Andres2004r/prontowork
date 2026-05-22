@@ -29,7 +29,11 @@ fastify.register(require('@fastify/rate-limit'), {
 
 // CORS
 fastify.register(require('@fastify/cors'), {
-  origin: process.env.FRONTEND_URL,
+  origin: [
+  'http://localhost:5173',
+  'https://prontowork-lime.vercel.app',
+  process.env.FRONTEND_URL
+].filter(Boolean),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   credentials: true
 })
@@ -93,8 +97,11 @@ const start = async () => {
 
     const io = new Server(fastify.server, {
       cors: {
-        origin: process.env.FRONTEND_URL,
-        methods: ['GET', 'POST'],
+      origin: [
+        'http://localhost:5173',
+        'https://prontowork-lime.vercel.app',
+        process.env.FRONTEND_URL
+      ].filter(Boolean),        methods: ['GET', 'POST'],
         credentials: true
       }
     })
