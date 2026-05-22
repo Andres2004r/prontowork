@@ -14,18 +14,18 @@ async function obtenerPerfil(usuarioId, tipo) {
       JOIN perfiles_trabajador p ON p.usuario_id = u.id
       WHERE u.id = $1
     `
-  } else {
-    consulta = `
-      SELECT
-        u.id, u.nombre, u.email, u.telefono, u.tipo, u.verificado,
-        p.foto_url, p.empresa_nombre, p.nit, p.sector,
-        p.descripcion, p.sitio_web, p.ciudad,
-        p.calificacion_prom, p.total_contrataciones
-      FROM usuarios u
-      JOIN perfiles_empleador p ON p.usuario_id = u.id
-      WHERE u.id = $1
-    `
-  }
+ } else {
+  consulta = `
+    SELECT
+      u.id, u.nombre, u.email, u.telefono, u.tipo, u.verificado,
+      p.foto_url, p.empresa_nombre, p.sector,
+      p.descripcion, p.sitio_web, p.ciudad,
+      p.calificacion_prom, p.total_contrataciones
+    FROM usuarios u
+    JOIN perfiles_empleador p ON p.usuario_id = u.id
+    WHERE u.id = $1
+  `
+}
 
   const resultado = await pool.query(consulta, [usuarioId])
 
